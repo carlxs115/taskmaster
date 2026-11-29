@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -126,6 +127,29 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
     List<Task> findActiveRootTasksForCalendar(@Param("userId") Long userId,
                                               @Param("startDate") LocalDate startDate,
                                               @Param("endDate") LocalDate endDate);
+
+    /**
+     * Devuelve las tareas raíz activas de un usuario vencidas o con vencimiento hasta una fecha límite.
+     * Excluye subtareas, tareas sin fecha, tareas eliminadas, tareas de proyectos en la papelera y las
+     * que estén en alguno de los estados indicados. Se usa para el resumen de vencimientos al iniciar sesión.
+     *
+     * <p>El {@code LEFT JOIN FETCH} conserva las tareas personales, que no tienen proyecto, y carga el
+     * proyecto en la misma consulta (la vista abierta está desactivada).</p>
+     *
+     * @param userId         identificador del usuario
+     * @param limit          última fecha límite incluida (sin límite inferior: entran todas las vencidas)
+     * @param closedStatuses estados que no cuentan como pendientes (hecha, cancelada)
+     * @return lista de tareas ordenada por fecha límite y, a igualdad, por id
+     */
+    @Query("SELECT t FROM Task t LEFT JOIN FETCH t.project p " +
+            "WHERE t.user.id = :userId AND t.dueDate IS NOT NULL AND t.dueDate <= :limit " +
+            "AND t.status NOT IN :closedStatuses " +
+            "AND t.parentTask IS NULL AND t.deleted = false " +
+            "AND (p IS NULL OR p.deleted = false) " +
+            "ORDER BY t.dueDate ASC, t.id ASC")
+    List<Task> findActiveRootTasksDueUntil(@Param("userId") Long userId,
+                                           @Param("limit") LocalDate limit,
+                                           @Param("closedStatuses") Collection<TaskStatus> closedStatuses);
 
     // -------------------------------------------------------------------------
     // Subtareas

@@ -1,6 +1,7 @@
 package com.taskmaster.taskmasterbackend.service;
 
 import com.taskmaster.taskmasterbackend.dto.CalendarTaskDTO;
+import com.taskmaster.taskmasterbackend.dto.response.DueTaskResponse;
 import com.taskmaster.taskmasterbackend.exception.BusinessException;
 import com.taskmaster.taskmasterbackend.exception.ResourceNotFoundException;
 import com.taskmaster.taskmasterbackend.model.Project;
@@ -177,6 +178,37 @@ public class TaskService {
                         t.getStatus(),
                         t.getPriority()
                 ))
+                .toList();
+    }
+
+    /** Días hacia delante que cubre el resumen de vencimientos; el mismo umbral que la
+     *  alerta de proximidad del frontend (MainController#computeDueDateInfo). */
+    static final int DUE_SOON_DAYS = 3;
+
+    /** Estados que no cuentan como pendientes en el resumen de vencimientos. */
+    private static final List<TaskStatus> CLOSED_STATUSES = List.of(TaskStatus.DONE, TaskStatus.CANCELLED);
+
+    /**
+     * Devuelve las tareas raíz activas del usuario vencidas o que vencen en los próximos
+     * {@value #DUE_SOON_DAYS} días, ordenadas por fecha límite.
+     *
+     * @param userId identificador del usuario
+     * @return lista de DTOs para el resumen de vencimientos
+     */
+    public List<DueTaskResponse> getDueSoonTasks(Long userId) {
+        return getDueSoonTasks(userId, LocalDate.now());
+    }
+
+    /** Variante con «hoy» explícito para los tests. */
+    List<DueTaskResponse> getDueSoonTasks(Long userId, LocalDate today) {
+        return taskRepository
+                .findActiveRootTasksDueUntil(userId, today.plusDays(DUE_SOON_DAYS), CLOSED_STATUSES)
+                .stream()
+                .map(t -> new DueTaskResponse(
+                        t.getId(), t.getTitle(), t.getDueDate(), t.getStatus(), t.getPriority(),
+                        t.getCategory(),
+                        t.getProject() != null ? t.getProject().getId() : null,
+                        t.getProject() != null ? t.getProject().getName() : null))
                 .toList();
     }
 
