@@ -521,7 +521,7 @@ public class MainController {
             DueSummaryController controller = loader.getController();
             controller.initData(tasks, this::openTaskDetail);
             showAsDialog(root, lm.get("due.summary.window.title"));
-        } catch (IOException e) {
+        } catch (Exception e) {
             // Sin aviso: no queremos molestar en el login por un resumen informativo
         }
     }
