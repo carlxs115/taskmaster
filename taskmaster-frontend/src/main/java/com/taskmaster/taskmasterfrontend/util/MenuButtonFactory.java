@@ -10,7 +10,7 @@ import org.kordamp.ikonli.javafx.FontIcon;
  * Factoría de botones de menú contextual con icono de tres puntos (⋯).
  *
  * <p>Centraliza la creación de botones que abren un {@link ContextMenu}
- * con opciones estándar de Editar y Eliminar, manteniendo la coherencia
+ * con opciones estándar de Editar, Duplicar y Eliminar, manteniendo la coherencia
  * visual y de comportamiento en toda la aplicación.</p>
  *
  * <p><b>Nota de diseño:</b> el {@link ContextMenu} se crea en cada clic
@@ -43,6 +43,27 @@ public final class MenuButtonFactory {
      */
     public static Button createEditDeleteMenu(String editLabel, String deleteLabel,
                                               Runnable onEdit, Runnable onDelete) {
+        return createEditDuplicateDeleteMenu(editLabel, null, deleteLabel, onEdit, null, onDelete);
+    }
+
+    /**
+     * Crea un botón con icono de tres puntos horizontales que, al pulsarse,
+     * abre un menú contextual con las opciones Editar, Duplicar y Eliminar.
+     *
+     * <p>El item Duplicar solo se añade si {@code onDuplicate} no es {@code null};
+     * sin él, el menú es el mismo que el de {@link #createEditDeleteMenu}.</p>
+     *
+     * @param editLabel      etiqueta localizada del item Editar
+     * @param duplicateLabel etiqueta localizada del item Duplicar
+     * @param deleteLabel    etiqueta localizada del item Eliminar
+     * @param onEdit         acción a ejecutar al pulsar Editar
+     * @param onDuplicate    acción a ejecutar al pulsar Duplicar; {@code null} para omitir el item
+     * @param onDelete       acción a ejecutar al pulsar Eliminar
+     * @return botón configurado y listo para añadir al layout
+     */
+    public static Button createEditDuplicateDeleteMenu(String editLabel, String duplicateLabel,
+                                                       String deleteLabel, Runnable onEdit,
+                                                       Runnable onDuplicate, Runnable onDelete) {
         Button menuBtn = new Button();
         menuBtn.getStyleClass().add("task-menu-btn");
 
@@ -60,14 +81,22 @@ public final class MenuButtonFactory {
             edit.setGraphic(new FontIcon(IconCatalog.ACTION_EDIT));
             // Delegamos la acción al Runnable recibido como parámetro
             edit.setOnAction(ev -> onEdit.run());
+            menu.getItems().add(edit);
+
+            if (onDuplicate != null) {
+                MenuItem duplicate = new MenuItem(duplicateLabel);
+                duplicate.setGraphic(new FontIcon(IconCatalog.ACTION_DUPLICATE));
+                duplicate.setOnAction(ev -> onDuplicate.run());
+                menu.getItems().add(duplicate);
+            }
 
             MenuItem delete = new MenuItem(deleteLabel);
             delete.setGraphic(new FontIcon(IconCatalog.ACTION_DELETE));
             // Estilo rojo para indicar que es una acción destructiva
             delete.getStyleClass().add("menu-item-danger");
             delete.setOnAction(ev -> onDelete.run());
+            menu.getItems().add(delete);
 
-            menu.getItems().addAll(edit, delete);
             // Mostramos el menú justo debajo del botón
             menu.show(menuBtn, Side.BOTTOM, 0, 0);
         });

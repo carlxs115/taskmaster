@@ -26,6 +26,7 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.net.http.HttpResponse;
 import java.time.LocalDate;
+import java.util.Map;
 import java.util.function.Consumer;
 
 /**
@@ -369,10 +370,12 @@ public class ProjectDetailController {
 
         row.getChildren().add(priBadge);
 
-        Button menuBtn = MenuButtonFactory.createEditDeleteMenu(
+        Button menuBtn = MenuButtonFactory.createEditDuplicateDeleteMenu(
                 lm.get("common.menu.edit"),
+                lm.get("common.menu.duplicate"),
                 lm.get("common.menu.delete"),
                 () -> openEditTask(task),
+                () -> duplicateTask(taskId),
                 () -> deleteTask(taskId));
 
         Region spacer = new Region();
@@ -470,6 +473,35 @@ public class ProjectDetailController {
             thread.setDaemon(true);
             thread.start();
         });
+    }
+
+    /**
+     * Duplica la tarea en el backend, con sus subtareas activas, y recarga la lista
+     * y el historial. No pide confirmación porque no es una acción destructiva.
+     *
+     * @param taskId Identificador de la tarea a duplicar.
+     */
+    private void duplicateTask(Long taskId) {
+        final String suffix = lm.get("task.duplicate.suffix");
+        Thread thread = new Thread(() -> {
+            try {
+                HttpResponse<String> resp = AppContext.getInstance().getApiService()
+                        .postWithAuth("/api/tasks/" + taskId + "/duplicate", Map.of("titleSuffix", suffix));
+                Platform.runLater(() -> {
+                    if (resp.statusCode() == 201) {
+                        long projectId = projectData.path("id").asLong();
+                        loadTasks(projectId);
+                        activityLogSectionController.loadForEntity("PROJECT", projectId, "TASK");
+                    } else {
+                        showAlert(lm.get("error.title"), lm.get("error.duplicate.task"));
+                    }
+                });
+            } catch (Exception e) {
+                Platform.runLater(() -> showAlert(lm.get("error.title"), lm.get("error.connection")));
+            }
+        }, "project-detail-duplicate-task");
+        thread.setDaemon(true);
+        thread.start();
     }
 
     // -------------------------------------------------------------------------

@@ -22,6 +22,7 @@ import java.math.BigDecimal;
 import java.net.http.HttpResponse;
 import java.text.MessageFormat;
 import java.time.LocalDate;
+import java.util.Map;
 import java.util.function.Consumer;
 
 /**
@@ -615,10 +616,12 @@ public class TaskDetailController {
                 + "-fx-background-radius: 10px; -fx-text-fill: white; "
                 + "-fx-background-color: " + TaskStyleHelper.getPriorityColor(priority) + ";");
 
-        Button menuBtn = MenuButtonFactory.createEditDeleteMenu(
+        Button menuBtn = MenuButtonFactory.createEditDuplicateDeleteMenu(
                 lm.get("common.menu.edit"),
+                lm.get("common.menu.duplicate"),
                 lm.get("common.menu.delete"),
                 () -> openEditSubtask(stId, parentTaskId),
+                () -> duplicateSubtask(stId, parentTaskId),
                 () -> deleteSubtask(stId, parentTaskId));
 
         // Array para esquivar la limitación de variables efectivamente finales en lambdas
@@ -769,6 +772,37 @@ public class TaskDetailController {
             t.setDaemon(true);
             t.start();
         });
+    }
+
+    /**
+     * Duplica una subtarea, con sus subtareas activas, bajo el mismo padre y recarga
+     * la lista y el historial. No pide confirmación porque no es una acción destructiva.
+     *
+     * @param subtaskId    identificador de la subtarea
+     * @param parentTaskId identificador de la tarea padre
+     */
+    private void duplicateSubtask(long subtaskId, long parentTaskId) {
+        final String suffix = lm.get("task.duplicate.suffix");
+        Thread t = new Thread(() -> {
+            try {
+                HttpResponse<String> resp = AppContext.getInstance().getApiService()
+                        .postWithAuth("/api/tasks/" + subtaskId + "/duplicate", Map.of("titleSuffix", suffix));
+                Platform.runLater(() -> {
+                    if (resp.statusCode() == 201) {
+                        loadSubtasks(parentTaskId);
+                        activityLogSectionController.loadForEntity(
+                                "TASK", parentTaskId, "SUBTASK");
+                        if (onTaskChanged != null) onTaskChanged.run();
+                    } else {
+                        showAlert(lm.get("error.title"), lm.get("error.duplicate.task"));
+                    }
+                });
+            } catch (Exception e) {
+                Platform.runLater(() -> showAlert(lm.get("error.title"), lm.get("error.connection")));
+            }
+        }, "task-detail-duplicate-subtask");
+        t.setDaemon(true);
+        t.start();
     }
 
     // -------------------------------------------------------------------------
