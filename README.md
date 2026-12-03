@@ -124,6 +124,9 @@ La comunicación entre frontend y backend se realiza mediante API REST interna s
 > [!NOTE]
 > La base de datos SQLite se crea automáticamente en el primer arranque. No se requiere instalar ni configurar ningún motor de base de datos.
 
+> [!TIP]
+> Si TaskMaster no llega a abrirse, el motivo suele estar en la carpeta de datos `~/.taskmaster/` (`%USERPROFILE%\.taskmaster\` en Windows): `startup.log` registra cada arranque y `backend.log` la salida del backend de la última ejecución (`backend.old.log`, la de la anterior).
+
 ## Instalación y ejecución
 
 ### Windows — Instalador
