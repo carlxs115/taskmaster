@@ -76,6 +76,8 @@ public class MainController {
     @FXML private VBox  projectListContainer;
     @FXML private VBox  taskContainer;
     @FXML private Label emptyLabel;
+    @FXML private Label sidebarTasksLabel;
+    @FXML private Label sidebarProjectsLabel;
     @FXML private Label filterLabel;
     @FXML private Label sortLabel;
     @FXML private Button clearFiltersBtn;
@@ -2698,6 +2700,8 @@ public class MainController {
         btnTrash.setText(lm.get("sidebar.trash"));
         btnHelp.setText(lm.get("sidebar.help"));
         btnCalendar.setText(lm.get("sidebar.calendar"));
+        sidebarTasksLabel.setText(lm.get("sidebar.section.tasks"));
+        sidebarProjectsLabel.setText(lm.get("sidebar.section.projects"));
 
         // Barra superior
         createButton.setText(lm.get("topbar.create"));

@@ -40,7 +40,7 @@
                 </Button>
                 <Separator styleClass="sidebar-separator"/>
 
-                <Label text="%sidebar.section.tasks" styleClass="sidebar-section-label"/>
+                <Label fx:id="sidebarTasksLabel" text="%sidebar.section.tasks" styleClass="sidebar-section-label"/>
                 <Button fx:id="btnAllTasks" text="%sidebar.all.tasks"
                         onAction="#handleAllTasks"
                         maxWidth="Infinity" styleClass="sidebar-btn"
@@ -67,7 +67,7 @@
                 </Button>
 
                 <Separator styleClass="sidebar-separator"/>
-                <Label text="%sidebar.section.projects" styleClass="sidebar-section-label"/>
+                <Label fx:id="sidebarProjectsLabel" text="%sidebar.section.projects" styleClass="sidebar-section-label"/>
 
                 <ScrollPane VBox.vgrow="ALWAYS" fitToWidth="true" styleClass="sidebar-scroll">
                     <VBox fx:id="projectListContainer" styleClass="sidebar-project-list"/>
