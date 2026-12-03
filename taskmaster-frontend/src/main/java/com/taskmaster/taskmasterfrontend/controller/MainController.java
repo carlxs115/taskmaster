@@ -1185,7 +1185,7 @@ public class MainController {
             LocalDate today = LocalDate.now();
             LocalDate due = LocalDate.parse(task.get("dueDate").asText().substring(0, 10));
             long daysLeft = ChronoUnit.DAYS.between(today, due);
-            Locale esLocale = Locale.of("es", "ES");
+            Locale locale = lm.getCurrentLocale();
 
             if (due.isBefore(today)) {
                 return new DueDateInfo(lm.get("date.overdue"), true, false);
@@ -1195,10 +1195,10 @@ public class MainController {
                 return new DueDateInfo(lm.get("date.tomorrow"), false, true);
             } else if (daysLeft <= 3) {
                 return new DueDateInfo(
-                        due.format(DateTimeFormatter.ofPattern("d MMM", esLocale)), false, true);
+                        due.format(DateTimeFormatter.ofPattern("d MMM", locale)), false, true);
             } else {
                 return new DueDateInfo(
-                        due.format(DateTimeFormatter.ofPattern("d MMM", esLocale)), false, false);
+                        due.format(DateTimeFormatter.ofPattern("d MMM", locale)), false, false);
             }
         } catch (Exception ignored) {
             return new DueDateInfo("", false, false);
