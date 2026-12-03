@@ -14,7 +14,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  * Servicio que gestiona el registro, perfil y seguridad de los usuarios.
@@ -29,6 +32,9 @@ import java.time.LocalDate;
 @Service
 @RequiredArgsConstructor
 public class UserService {
+
+    /** Estados de tarea terminada que entran en la desviación de la estimación (FUN-4). */
+    static final List<TaskStatus> FINISHED_STATUSES = List.of(TaskStatus.DONE, TaskStatus.SUBMITTED);
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -167,8 +173,14 @@ public class UserService {
      * <p>Las tareas de proyectos en la papelera no cuentan, igual que el proyecto
      * no cuenta en {@code totalProjects}.</p>
      *
+     * <p>Desviación de la estimación (FUN-4): solo cuentan las tareas activas terminadas
+     * (DONE o SUBMITTED) con duración estimada. Cada tarea aporta su estimación y sus propias
+     * horas registradas (las subtareas son tareas más, así nada se cuenta dos veces).
+     * {@code deviationHours} es registradas − estimadas y {@code deviationPercent} su
+     * porcentaje sobre lo estimado (entero, half-up), {@code null} si no hay horas estimadas.</p>
+     *
      * @param userId identificador del usuario
-     * @return objeto con totales de tareas por estado y tasa de completado
+     * @return objeto con totales de tareas por estado, tasa de completado y desviación de la estimación
      */
     public UserStatsResponse getStats(Long userId) {
 
@@ -184,6 +196,17 @@ public class UserService {
         // Si no hay tareas evitamos división por cero devolviendo 0.
         int  rate       = total > 0 ? (int) (completed * 100 / total) : 0;
 
+        // Desviación de la estimación (FUN-4): solo tareas activas terminadas con estimación,
+        // cada una con sus propias horas (las subtareas son tareas más: nada se cuenta dos veces)
+        long estimatedTasks = taskRepository.countActiveEstimatedTasksByStatusIn(userId, FINISHED_STATUSES);
+        BigDecimal estimated = toHours(taskRepository.sumActiveEstimatedDurationByStatusIn(userId, FINISHED_STATUSES));
+        BigDecimal logged    = toHours(workLogRepository.sumHoursOfActiveEstimatedTasksByStatusIn(userId, FINISHED_STATUSES));
+        BigDecimal deviation = logged.subtract(estimated);
+        // Sin horas estimadas no hay porcentaje: evitamos la división por cero devolviendo null
+        Integer deviationPercent = estimated.signum() > 0
+                ? deviation.multiply(BigDecimal.valueOf(100)).divide(estimated, 0, RoundingMode.HALF_UP).intValue()
+                : null;
+
         return UserStatsResponse.builder()
                 .totalTasks(total)
                 .completedTasks(completed)
@@ -192,7 +215,17 @@ public class UserService {
                 .cancelledTasks(cancelled)
                 .totalProjects(projects)
                 .completionRate(rate)
+                .estimatedTaskCount(estimatedTasks)
+                .estimatedHours(estimated)
+                .loggedHours(logged)
+                .deviationHours(deviation)
+                .deviationPercent(deviationPercent)
                 .build();
+    }
+
+    /** Normaliza una suma de horas de la BD: null → 0 y 2 decimales (SQLite puede devolver ruido de coma flotante). */
+    private static BigDecimal toHours(BigDecimal value) {
+        return (value != null ? value : BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
     }
 
     // -------------------------------------------------------------------------

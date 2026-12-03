@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collection;
@@ -264,6 +265,41 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
             "AND (p IS NULL OR p.deleted = false)")
     long countActiveTasksByStatus(@Param("userId") Long userId,
                                   @Param("status") TaskStatus status);
+
+    /**
+     * Cuenta las tareas activas de un usuario (filtro de BUG-5: no eliminadas y sin
+     * proyecto en la papelera) que están en alguno de los estados indicados y tienen
+     * duración estimada. Es la base de la desviación entre horas estimadas y registradas
+     * que calcula {@code UserService.getStats}.
+     *
+     * <p>El {@code LEFT JOIN} conserva las tareas personales, que no tienen proyecto.</p>
+     *
+     * @param userId   identificador del usuario
+     * @param statuses estados que entran en el cálculo
+     * @return número de tareas activas con estimación en esos estados
+     */
+    @Query("SELECT COUNT(t) FROM Task t LEFT JOIN t.project p " +
+            "WHERE t.user.id = :userId AND t.deleted = false " +
+            "AND (p IS NULL OR p.deleted = false) " +
+            "AND t.status IN :statuses AND t.estimatedDuration IS NOT NULL")
+    long countActiveEstimatedTasksByStatusIn(@Param("userId") Long userId,
+                                             @Param("statuses") Collection<TaskStatus> statuses);
+
+    /**
+     * Suma la duración estimada de las mismas tareas que cuenta
+     * {@link #countActiveEstimatedTasksByStatusIn}. Sin {@code JOIN} a los registros de
+     * trabajo, para que la estimación de una tarea no se multiplique por sus registros.
+     *
+     * @param userId   identificador del usuario
+     * @param statuses estados que entran en el cálculo
+     * @return suma de horas estimadas, o {@code 0} si no hay tareas
+     */
+    @Query("SELECT COALESCE(SUM(t.estimatedDuration), 0) FROM Task t LEFT JOIN t.project p " +
+            "WHERE t.user.id = :userId AND t.deleted = false " +
+            "AND (p IS NULL OR p.deleted = false) " +
+            "AND t.status IN :statuses AND t.estimatedDuration IS NOT NULL")
+    BigDecimal sumActiveEstimatedDurationByStatusIn(@Param("userId") Long userId,
+                                                    @Param("statuses") Collection<TaskStatus> statuses);
 
     // -------------------------------------------------------------------------
     // Limpieza tras el borrado físico de tareas
