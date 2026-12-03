@@ -8,9 +8,10 @@ import javafx.scene.control.Dialog;
 /**
  * Utilidades para diálogos de JavaFX.
  *
- * <p>Los textos de {@code ButtonType.OK} y {@code ButtonType.CANCEL} los resuelve JavaFX
- * una sola vez, con el locale por defecto, así que no siguen el idioma elegido en la
- * aplicación. Esta clase les pone el texto del idioma actual.</p>
+ * <p>JavaFX toma los textos de {@code ButtonType.OK} y {@code ButtonType.CANCEL} de sus
+ * propios recursos con {@code Locale.getDefault()}, que la aplicación fija en es-ES al
+ * arrancar ({@code MainApp.main}) y no cambia al elegir idioma. Esta clase les pone el
+ * texto del idioma actual.</p>
  */
 public final class DialogUtil {
 
