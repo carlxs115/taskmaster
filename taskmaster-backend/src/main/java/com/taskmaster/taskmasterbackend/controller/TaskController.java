@@ -1,6 +1,7 @@
 package com.taskmaster.taskmasterbackend.controller;
 
 import com.taskmaster.taskmasterbackend.dto.CalendarTaskDTO;
+import com.taskmaster.taskmasterbackend.dto.request.DuplicateTaskRequest;
 import com.taskmaster.taskmasterbackend.dto.request.TaskRequest;
 import com.taskmaster.taskmasterbackend.dto.response.DueTaskResponse;
 import com.taskmaster.taskmasterbackend.dto.response.HomeResponse;
@@ -497,6 +498,29 @@ public class TaskController {
 
         Long userId = securityUtils.getUserId(userDetails);
         return ResponseEntity.ok(toResponse(taskService.restoreTask(id, userId)));
+    }
+
+    /**
+     * POST /api/tasks/{id}/duplicate
+     * Duplica una tarea del usuario autenticado junto con sus subtareas activas.
+     * La copia queda en el mismo proyecto y bajo el mismo padre, en estado {@code TODO},
+     * sin dependencias ni registros de trabajo.
+     *
+     * @param id          identificador de la tarea a duplicar
+     * @param request     cuerpo opcional con el sufijo localizado del título
+     * @param userDetails usuario autenticado inyectado por Spring Security
+     * @return 201 Created con la copia raíz
+     */
+    @PostMapping("/{id}/duplicate")
+    public ResponseEntity<TaskResponse> duplicateTask(
+            @PathVariable Long id,
+            @Valid @RequestBody(required = false) DuplicateTaskRequest request,
+            @AuthenticationPrincipal UserDetails userDetails) {
+
+        Long userId = securityUtils.getUserId(userDetails);
+        String suffix = request != null ? request.getTitleSuffix() : null;
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(toResponse(taskService.duplicateTask(id, suffix, userId)));
     }
 
 
