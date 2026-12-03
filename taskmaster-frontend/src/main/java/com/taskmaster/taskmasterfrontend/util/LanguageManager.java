@@ -30,11 +30,13 @@ public class LanguageManager {
 
     private static final Logger log = LoggerFactory.getLogger(LanguageManager.class);
 
-    // Singleton eager - thread-safe por garantía de la JVM
-    private static final LanguageManager INSTANCE = new LanguageManager();
-
     private static final String BUNDLE_BASE = "com.taskmaster.taskmasterfrontend.i18n.messages";
     private static final String CONFIG_PATH = System.getProperty("user.home") + "/.taskmaster/config.properties";
+
+    // Singleton eager - thread-safe por garantía de la JVM. Tiene que ir después
+    // de las constantes que usa el constructor: los campos estáticos se inicializan
+    // en orden y, si no, CONFIG_PATH sería null al leer la preferencia guardada.
+    private static final LanguageManager INSTANCE = new LanguageManager();
 
     private final ObjectProperty<ResourceBundle> bundle = new SimpleObjectProperty<>();
     private Locale currentLocale;
