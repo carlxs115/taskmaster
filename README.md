@@ -45,6 +45,7 @@ para planes de pago. TaskMaster parte de un planteamiento diferente.
 - **Registro de tiempo (WorkLog)** — Registra horas dedicadas por tarea, con historial de entradas y totales acumulados.
 - **Panel de estadísticas** — Análisis de productividad accesible desde la pantalla principal.
 - **Vista de calendario** — Visualiza las fechas límite de tus tareas en su día correspondiente.
+- **Resumen de vencimientos** — Al iniciar sesión, un aviso agrupa las tareas vencidas, las de hoy y las de los próximos 3 días, con acceso directo a cada una.
 - **Búsqueda y filtros en tiempo real** — Filtra por estado, prioridad, categoría y fecha; ordena y agrupa por proyectos.
 - **Papelera automática** — Eliminación lógica con restauración y purga configurable por el usuario.
 - **Registro de actividad** — Historial de modificaciones por tarea con marcas de tiempo.
@@ -58,7 +59,7 @@ para planes de pago. TaskMaster parte de un planteamiento diferente.
 
 | Capa | Tecnología |
 |---|---|
-| Backend | Spring Boot 3.5, Spring Data JPA, Hibernate, Spring Security |
+| Backend | Spring Boot 3.5, Spring Data JPA, Hibernate, Flyway, Spring Security |
 | Frontend | JavaFX 21, FXML, CSS (sistema de temas con variables) |
 | Base de datos | SQLite embebida (sin servidor externo) |
 | Iconografía | Ikonli 12.3 + FontAwesome 5 |
@@ -122,6 +123,9 @@ La comunicación entre frontend y backend se realiza mediante API REST interna s
 
 > [!NOTE]
 > La base de datos SQLite se crea automáticamente en el primer arranque. No se requiere instalar ni configurar ningún motor de base de datos.
+
+> [!TIP]
+> Si TaskMaster no llega a abrirse, el motivo suele estar en la carpeta de datos `~/.taskmaster/` (`%USERPROFILE%\.taskmaster\` en Windows): `startup.log` registra cada arranque y `backend.log` la salida del backend de la última ejecución (`backend.old.log`, la de la anterior).
 
 ## Instalación y ejecución
 

@@ -482,6 +482,51 @@ public class MainController {
     }
 
     /**
+     * Muestra el resumen de vencimientos de la sesión: pide al backend las tareas vencidas o
+     * próximas a vencer y, si hay alguna, abre la ventana modal. Si no hay ninguna o la petición
+     * falla, no se muestra nada. Lo llama {@link LoginController} una sola vez por inicio de sesión.
+     */
+    public void showDueSummary() {
+        Thread t = new Thread(() -> {
+            try {
+                HttpResponse<String> response = AppContext.getInstance()
+                        .getApiService().get("/api/tasks/due-soon");
+                if (response.statusCode() == 200) {
+                    JsonNode tasks = objectMapper.readTree(response.body());
+                    if (tasks.isArray() && !tasks.isEmpty()) {
+                        Platform.runLater(() -> openDueSummaryDialog(tasks));
+                    }
+                }
+            } catch (Exception e) {
+                // El resumen es solo informativo: si falla, el login sigue sin avisos
+            }
+        });
+        t.setName("taskmaster-due-summary");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    /**
+     * Abre la ventana modal del resumen de vencimientos; al pulsar una tarea se abre su detalle.
+     *
+     * @param tasks array JSON con las tareas del resumen
+     */
+    private void openDueSummaryDialog(JsonNode tasks) {
+        try {
+            FXMLLoader loader = new FXMLLoader(
+                    getClass().getResource("/com/taskmaster/taskmasterfrontend/due-summary-dialog.fxml"),
+                    LanguageManager.getInstance().getBundle()
+            );
+            VBox root = loader.load();
+            DueSummaryController controller = loader.getController();
+            controller.initData(tasks, this::openTaskDetail);
+            showAsDialog(root, lm.get("due.summary.window.title"));
+        } catch (Exception e) {
+            // Sin aviso: no queremos molestar en el login por un resumen informativo
+        }
+    }
+
+    /**
      * Construye y renderiza la vista home: saludo con fecha, banner de
      * cumpleaños si aplica, tarjetas de estadísticas y las dos columnas
      * de proyectos activos y tareas próximas.
@@ -1053,11 +1098,13 @@ public class MainController {
             th.start();
         });
 
-        // Botón de menú contextual editar/eliminar
-        Button menuBtn = MenuButtonFactory.createEditDeleteMenu(
+        // Botón de menú contextual editar/duplicar/eliminar
+        Button menuBtn = MenuButtonFactory.createEditDuplicateDeleteMenu(
                 lm.get("common.menu.edit"),
+                lm.get("common.menu.duplicate"),
                 lm.get("common.menu.delete"),
                 () -> handleEditTask(task),
+                () -> handleDuplicateTask(taskId),
                 () -> handleDeleteTask(taskId)
         );
 
@@ -2228,6 +2275,46 @@ public class MainController {
             t.setDaemon(true);
             t.start();
         });
+    }
+
+    /**
+     * Duplica la tarea en el backend, con sus subtareas activas, y recarga la vista activa.
+     * No pide confirmación porque no es una acción destructiva.
+     *
+     * @param taskId Identificador de la tarea a duplicar.
+     */
+    private void handleDuplicateTask(Long taskId) {
+        // Capturar el estado de navegación actual para restaurar la vista correcta tras duplicar
+        final Long   currentProjectId = selectedProjectId;
+        final String currentCategory  = selectedCategory;
+        final String currentTitle     = areaTitle.getText();
+        final String suffix           = lm.get("task.duplicate.suffix");
+
+        Thread t = new Thread(() -> {
+            try {
+                HttpResponse<String> resp = AppContext.getInstance().getApiService()
+                        .postWithAuth("/api/tasks/" + taskId + "/duplicate", Map.of("titleSuffix", suffix));
+                Platform.runLater(() -> {
+                    if (resp.statusCode() == 201) {
+                        // Recargar la vista que estaba activa antes de duplicar
+                        if (currentProjectId != null) {
+                            loadTasksForProject(currentProjectId);
+                        } else if (currentCategory != null) {
+                            loadTasksByCategory(currentCategory, currentTitle);
+                        } else {
+                            reloadTasks();
+                        }
+                    } else {
+                        showAlert("error.duplicate.task");
+                    }
+                });
+            } catch (Exception e) {
+                Platform.runLater(() -> showAlert("error.connection"));
+            }
+        });
+        t.setName("taskmaster-duplicate-task");
+        t.setDaemon(true);
+        t.start();
     }
 
     /**

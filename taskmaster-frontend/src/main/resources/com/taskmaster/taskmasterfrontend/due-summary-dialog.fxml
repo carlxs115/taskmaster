@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
+<VBox xmlns:fx="http://javafx.com/fxml"
+      fx:controller="com.taskmaster.taskmasterfrontend.controller.DueSummaryController"
+      spacing="14" prefWidth="520" styleClass="dialog-root">
+
+    <HBox alignment="CENTER_LEFT" spacing="10">
+        <FontIcon iconLiteral="fas-bell" styleClass="dialog-title-icon"/>
+        <Label text="%due.summary.title" styleClass="dialog-title"/>
+    </HBox>
+
+    <Label text="%due.summary.subtitle" styleClass="due-summary-subtitle" wrapText="true"/>
+
+    <ScrollPane fitToWidth="true" maxHeight="420" styleClass="due-summary-scroll">
+        <VBox fx:id="groupsContainer" spacing="14"/>
+    </ScrollPane>
+
+    <Label text="%due.summary.hint" styleClass="due-summary-hint"/>
+
+    <HBox alignment="CENTER_RIGHT">
+        <Button text="%common.close" onAction="#handleClose" styleClass="btn-confirm-accent"/>
+    </HBox>
+</VBox>

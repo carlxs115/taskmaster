@@ -22,7 +22,9 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.text.MessageFormat;
 import java.time.Duration;
 import java.util.Locale;
@@ -57,6 +59,12 @@ public class MainApp extends Application {
     /** Nombre del JAR del backend, debe coincidir con el empaquetado por Maven. */
     private static final String BACKEND_JAR = "taskmaster-0.0.1-SNAPSHOT.jar";
 
+    /** Fichero, dentro de {@code ~/.taskmaster}, donde se vuelca la salida del backend hijo. */
+    private static final String BACKEND_LOG = "backend.log";
+
+    /** Copia de {@link #BACKEND_LOG} del arranque anterior. */
+    private static final String BACKEND_LOG_OLD = "backend.old.log";
+
     /** Puerto del backend, usado para comprobar que está listo aceptando conexiones TCP. */
     private static final int BACKEND_PORT = 8080;
 
@@ -75,6 +83,9 @@ public class MainApp extends Application {
 
     /** Proceso del backend lanzado al iniciar la app (nulo si no se lanzó ninguno). */
     private Process backendProcess;
+
+    /** Fichero con la salida del backend hijo (nulo si no se lanzó o si la salida se descarta). */
+    private Path backendLog;
 
     /** Resultado de la comprobación del puerto; lo escribe {@code init()} y lo lee {@code start()}. */
     private volatile BackendState backendState = BackendState.OWN_PROCESS;
@@ -119,7 +130,8 @@ public class MainApp extends Application {
                     pw.println("Llamando a startBackend()...");
                     pw.flush();
                     startBackend();
-                    pw.println("Backend iniciado OK, PID: " + backendProcess.pid());
+                    pw.println("Backend iniciado OK, PID: " + backendProcess.pid()
+                            + " · salida en: " + (backendLog != null ? backendLog : "descartada"));
                     pw.flush();
                 } catch (Exception e) {
                     pw.println("ERROR startBackend: " + e.getClass().getName() + ": " + e.getMessage());
@@ -136,6 +148,7 @@ public class MainApp extends Application {
                     pw.flush();
                 } catch (Exception e) {
                     pw.println("ERROR waitForBackend: " + e.getMessage());
+                    if (backendLog != null) pw.println("Motivo, si lo hay, en: " + backendLog);
                     pw.flush();
                     throw e;
                 }
@@ -342,6 +355,10 @@ public class MainApp extends Application {
      * que contiene el JAR del frontend. Esto funciona tanto en desarrollo
      * (carpeta {@code packaging/input}) como en producción (directorio de instalación).</p>
      *
+     * <p>La salida del backend (stdout y stderr) se vuelca en {@code ~/.taskmaster/backend.log},
+     * nuevo en cada arranque; el del arranque anterior pasa a {@code backend.old.log}. Si no
+     * se puede abrir el fichero, la salida se descarta y el backend arranca igual.</p>
+     *
      * @throws Exception si no se puede construir o lanzar el proceso
      */
     private void startBackend() throws Exception {
@@ -374,13 +391,40 @@ public class MainApp extends Application {
             throw new RuntimeException("No se encontró el JAR del backend en: " + backendJar);
         }
 
+        Path dataDir = Path.of(System.getProperty("user.home"), ".taskmaster");
+        Path logFile = dataDir.resolve(BACKEND_LOG);
+        rotateBackendLog(logFile, dataDir.resolve(BACKEND_LOG_OLD));
+
         ProcessBuilder pb = new ProcessBuilder(javaExe, "-jar", backendJar.toString());
         pb.redirectErrorStream(true);
-        // Descartamos la salida del backend para no mezclarla con la del frontend
-        pb.redirectOutput(ProcessBuilder.Redirect.DISCARD);
-        backendProcess = pb.start();
+        // La salida del backend va a ~/.taskmaster/backend.log, nuevo en cada arranque (ROB-5)
+        pb.redirectOutput(ProcessBuilder.Redirect.to(logFile.toFile()));
+        try {
+            backendProcess = pb.start();
+            backendLog = logFile;
+        } catch (IOException e) {
+            // El log no puede impedir arrancar: sin fichero, la salida se descarta como antes
+            log.warn("No se pudo abrir {}: se descarta la salida del backend ({})", logFile, e.getMessage());
+            pb.redirectOutput(ProcessBuilder.Redirect.DISCARD);
+            backendProcess = pb.start();
+            backendLog = null;
+        }
 
         log.info("Proceso backend iniciado (PID {})", backendProcess.pid());
+    }
+
+    /**
+     * Guarda el log del backend del arranque anterior como {@code backend.old.log}.
+     * Si no se puede, el nuevo arranque lo sobrescribe: nunca impide arrancar.
+     */
+    private static void rotateBackendLog(Path current, Path old) {
+        try {
+            if (Files.exists(current)) {
+                Files.move(current, old, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (IOException e) {
+            log.warn("No se pudo conservar el log anterior del backend: {}", e.getMessage());
+        }
     }
 
     /**

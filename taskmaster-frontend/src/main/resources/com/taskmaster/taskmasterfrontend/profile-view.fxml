@@ -49,6 +49,12 @@
                                        StackPane.alignment="CENTER_LEFT"/>
                         </StackPane>
                     </VBox>
+                    <!-- Estimado frente a registrado (FUN-4) -->
+                    <VBox spacing="6" style="-fx-padding: 8 0 0 0;">
+                        <Label text="%profile.stats.estimation.title" styleClass="profile-rate-label"/>
+                        <HBox fx:id="estimationRow" spacing="8"/>
+                        <Label fx:id="estimationNoteLabel" styleClass="profile-rate-label" wrapText="true"/>
+                    </VBox>
                 </VBox>
                 <!-- Datos del perfil -->
                 <VBox styleClass="profile-card" style="-fx-padding: 0;">

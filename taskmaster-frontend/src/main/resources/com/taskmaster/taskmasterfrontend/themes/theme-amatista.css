@@ -1191,6 +1191,19 @@
     -fx-icon-color: -tm-accent;
 }
 
+/* ── Resumen de vencimientos al iniciar sesión ── */
+.due-summary-subtitle     { -fx-font-size: 12px; -fx-text-fill: -tm-text-secondary; }
+.due-summary-scroll,
+.due-summary-scroll > .viewport { -fx-background-color: transparent; -fx-background: -tm-bg-surface; }
+.due-summary-group-title  { -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: -tm-text-header; }
+.due-summary-group-overdue { -fx-text-fill: -tm-status-urgent; }
+.due-summary-row          { -fx-padding: 8 10 8 10; -fx-background-radius: 8; -fx-cursor: hand; }
+.due-summary-row:hover    { -fx-background-color: -tm-bg-hover; }
+.due-summary-task-title   { -fx-font-size: 13px; -fx-text-fill: -tm-text-primary; }
+.due-summary-meta         { -fx-font-size: 11px; -fx-text-fill: -tm-text-secondary; }
+.due-summary-date-overdue { -fx-text-fill: -tm-status-urgent; -fx-font-weight: bold; }
+.due-summary-hint         { -fx-font-size: 11px; -fx-text-fill: -tm-text-muted; }
+
 .btn-confirm-accent-icon {
     -fx-icon-size: 11;
     -fx-icon-color: -tm-text-on-accent;

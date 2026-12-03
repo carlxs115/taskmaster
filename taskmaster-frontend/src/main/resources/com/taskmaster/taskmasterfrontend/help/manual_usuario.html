@@ -327,7 +327,7 @@
     <li><span class="step-num">5</span><div><strong>Limpiar filtros</strong> - restablece todos los filtros y la ordenación al estado por defecto.</div></li>
     <li><span class="step-num">6</span><div><strong>+ Nueva tarea</strong> - abre el diálogo de creación de tarea.</div></li>
 </ol>
-<p>Cada fila de tarea muestra la casilla de verificación, el título, badges de prioridad y estado, y el botón <strong>···</strong> que despliega las opciones <strong>Editar</strong> y <strong>Eliminar</strong>. Al hacer clic en el título se accede al detalle de la tarea.</p>
+<p>Cada fila de tarea muestra la casilla de verificación, el título, badges de prioridad y estado, y el botón <strong>···</strong> que despliega las opciones <strong>Editar</strong>, <strong>Duplicar</strong> y <strong>Eliminar</strong>. Duplicar crea una copia de la tarea, con sus subtareas, en estado Pendiente y con «(copia)» al final del título. Al hacer clic en el título se accede al detalle de la tarea.</p>
 <h3 id="s5-2">5.2 Crear tarea</h3>
 <p>El diálogo de creación de tarea se abre desde el botón <strong>+ Nueva tarea</strong> o desde el menú <strong>+ Crear</strong> del Home.</p>
 <div class="mockup-wrap">
@@ -352,7 +352,7 @@
     <li><span class="step-num">1</span><div><strong>Título</strong> y botones <strong>Editar</strong> / <strong>Cerrar</strong> en la cabecera.</div></li>
     <li><span class="step-num">2</span><div><strong>Badges</strong> de estado, prioridad y categoría.</div></li>
     <li><span class="step-num">3</span><div><strong>Descripción</strong> de la tarea.</div></li>
-    <li><span class="step-num">4</span><div><strong>Subtareas</strong> - listado con casilla de verificación, botón <strong>···</strong> (editar/eliminar) y botón <strong>+ Nueva subtarea</strong>. Al hacer clic en el título de una subtarea se accede a sus detalles.</div></li>
+    <li><span class="step-num">4</span><div><strong>Subtareas</strong> - listado con casilla de verificación, botón <strong>···</strong> (editar/duplicar/eliminar) y botón <strong>+ Nueva subtarea</strong>. Al hacer clic en el título de una subtarea se accede a sus detalles.</div></li>
     <li><span class="step-num">5</span><div><strong>Registros de tiempo</strong> - listado de registros con botón <strong>···</strong> (editar/eliminar) y botón <strong>+ Nuevo registro</strong>.</div></li>
     <li><span class="step-num">6</span><div><strong>Historial de actividad</strong> - historial de cambios realizados sobre la tarea.</div></li>
 </ol>
@@ -401,7 +401,7 @@
     <li><span class="step-num">3</span><div><strong>Contadores</strong> de tareas totales, pendientes, completadas y vencidas.</div></li>
     <li><span class="step-num">4</span><div><strong>Barra de progreso</strong> - porcentaje de tareas completadas.</div></li>
     <li><span class="step-num">5</span><div><strong>Descripción</strong> del proyecto.</div></li>
-    <li><span class="step-num">6</span><div><strong>Listado de tareas</strong> con casilla de verificación, botón <strong>···</strong> (editar/eliminar) y botón <strong>+ Nueva tarea</strong>. Al hacer clic en el título de una tarea se accede a sus detalles.</div></li>
+    <li><span class="step-num">6</span><div><strong>Listado de tareas</strong> con casilla de verificación, botón <strong>···</strong> (editar/duplicar/eliminar) y botón <strong>+ Nueva tarea</strong>. Al hacer clic en el título de una tarea se accede a sus detalles.</div></li>
     <li><span class="step-num">7</span><div><strong>Historial de actividad</strong> - historial de cambios realizados sobre el proyecto.</div></li>
 </ol>
 <div class="note"><strong>Nota:</strong> Al eliminar un proyecto se envían a la papelera tanto el proyecto como todas sus tareas asociadas.</div>
@@ -446,6 +446,7 @@
 <div class="note"><strong>Formatos aceptados:</strong> PNG y JPG únicamente. Al seleccionar una imagen aparece una herramienta de recorte para ajustar el encuadre antes de guardarla.</div>
 <h3 id="s9-3">9.3 Estadísticas y actividad reciente</h3>
 <p>La pantalla de perfil también muestra estadísticas de productividad calculadas en tiempo real: total de tareas, tareas completadas, tareas pendientes, tareas en curso, tareas canceladas y proyectos activos.</p>
+<p>Debajo de la tasa de completado, <strong>Estimado frente a registrado</strong> compara la planificación con el tiempo real: suma la duración estimada de las tareas completadas o entregadas que la tienen, las horas registradas en esas mismas tareas y la desviación entre ambas, en horas y en porcentaje (positiva si se ha trabajado más de lo previsto). Las horas de una subtarea cuentan en la subtarea, no en su tarea padre.</p>
 <p>Debajo de las estadísticas aparece el <strong>historial de actividad reciente</strong> con los últimos cambios realizados en la cuenta: creaciones, modificaciones, cambios de estado y actualizaciones de perfil.</p>
 <hr class="section-divider">
 <!-- 10. SEGURIDAD -->

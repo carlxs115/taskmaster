@@ -1,6 +1,7 @@
 package com.taskmaster.taskmasterbackend.service;
 
 import com.taskmaster.taskmasterbackend.dto.CalendarTaskDTO;
+import com.taskmaster.taskmasterbackend.dto.response.DueTaskResponse;
 import com.taskmaster.taskmasterbackend.exception.BusinessException;
 import com.taskmaster.taskmasterbackend.exception.ResourceNotFoundException;
 import com.taskmaster.taskmasterbackend.model.Project;
@@ -180,6 +181,40 @@ public class TaskService {
                 .toList();
     }
 
+    /** Días hacia delante que cubre el resumen de vencimientos; el mismo umbral que la
+     *  alerta de proximidad del frontend (MainController#computeDueDateInfo). */
+    static final int DUE_SOON_DAYS = 3;
+
+    /** Longitud máxima del título: la de tasks.title (@Column por defecto, varchar(255) en V1). */
+    static final int MAX_TITLE_LENGTH = 255;
+
+    /** Estados que no cuentan como pendientes en el resumen de vencimientos. */
+    private static final List<TaskStatus> CLOSED_STATUSES = List.of(TaskStatus.DONE, TaskStatus.CANCELLED);
+
+    /**
+     * Devuelve las tareas raíz activas del usuario vencidas o que vencen en los próximos
+     * {@value #DUE_SOON_DAYS} días, ordenadas por fecha límite.
+     *
+     * @param userId identificador del usuario
+     * @return lista de DTOs para el resumen de vencimientos
+     */
+    public List<DueTaskResponse> getDueSoonTasks(Long userId) {
+        return getDueSoonTasks(userId, LocalDate.now());
+    }
+
+    /** Variante con «hoy» explícito para los tests. */
+    List<DueTaskResponse> getDueSoonTasks(Long userId, LocalDate today) {
+        return taskRepository
+                .findActiveRootTasksDueUntil(userId, today.plusDays(DUE_SOON_DAYS), CLOSED_STATUSES)
+                .stream()
+                .map(t -> new DueTaskResponse(
+                        t.getId(), t.getTitle(), t.getDueDate(), t.getStatus(), t.getPriority(),
+                        t.getCategory(),
+                        t.getProject() != null ? t.getProject().getId() : null,
+                        t.getProject() != null ? t.getProject().getName() : null))
+                .toList();
+    }
+
     // -------------------------------------------------------------------------
     // Escritura
     // -------------------------------------------------------------------------
@@ -249,6 +284,42 @@ public class TaskService {
                 saved.getTitle()
         );
         return saved;
+    }
+
+    /**
+     * Duplica una tarea con sus subtareas activas y registra cada creación en el historial.
+     *
+     * <p>La copia queda en el mismo proyecto y bajo el mismo padre que el original, con el
+     * título seguido del sufijo indicado (recortando el original si no cabe en
+     * {@value #MAX_TITLE_LENGTH} caracteres). Conserva descripción, prioridad, categoría,
+     * fecha límite y duración estimada, y empieza siempre en {@code TODO}. Las subtareas
+     * activas se copian recursivamente, también en {@code TODO} y con su título sin sufijo;
+     * las de la papelera no se copian.</p>
+     *
+     * <p>No se copian dependencias (en ningún sentido), registros de trabajo ni historial.
+     * El historial registra {@code TASK_CREATED} para la copia raíz (o {@code SUBTASK_CREATED}
+     * si es subtarea) y {@code SUBTASK_CREATED} para cada subtarea copiada.</p>
+     *
+     * @param taskId      identificador de la tarea a duplicar
+     * @param titleSuffix sufijo localizado del título; {@code null} o en blanco para conservarlo
+     * @param userId      identificador del usuario propietario
+     * @return copia raíz persistida
+     * @throws ResourceNotFoundException si la tarea no existe, no pertenece al usuario
+     *                                   o su proyecto está en la papelera
+     * @throws BusinessException         si la tarea o su tarea padre están en la papelera
+     */
+    @Transactional
+    public Task duplicateTask(Long taskId, String titleSuffix, Long userId) {
+        Task source = findOwnedTask(taskId, userId);
+        if (source.isDeleted()
+                || (source.getParentTask() != null && source.getParentTask().isDeleted())) {
+            throw new BusinessException("No se puede duplicar una tarea que está en la papelera");
+        }
+        if (source.getProject() != null) {
+            // Rechaza con 404 las tareas de un proyecto en la papelera
+            projectService.getProjectByIdAndUser(source.getProject().getId(), userId);
+        }
+        return copyTree(source, source.getParentTask(), copyTitle(source.getTitle(), titleSuffix), userId);
     }
 
     /**
@@ -706,6 +777,78 @@ public class TaskService {
         for (Task sub : subTasks) {
             softDeleteRecursive(sub);
         }
+    }
+
+    /**
+     * Copia una tarea bajo el padre indicado y, recursivamente, sus subtareas activas.
+     * La copia empieza en {@code TODO}, sin dependencias ni registros de trabajo, y cada
+     * creación se registra en el historial.
+     *
+     * <p>Recorre las subtareas del <b>original</b>, así que las copias recién creadas
+     * nunca entran en el recorrido.</p>
+     *
+     * @param source tarea original
+     * @param parent tarea padre de la copia; {@code null} si es tarea raíz
+     * @param title  título de la copia
+     * @param userId identificador del usuario propietario
+     * @return copia persistida
+     */
+    private Task copyTree(Task source, Task parent, String title, Long userId) {
+        Task copy = taskRepository.save(Task.builder()
+                .title(title)
+                .description(source.getDescription())
+                .priority(source.getPriority())
+                .category(source.getCategory())
+                .dueDate(source.getDueDate())
+                .estimatedDuration(source.getEstimatedDuration())
+                .status(TaskStatus.TODO)
+                .deleted(false)
+                .user(source.getUser())
+                .project(source.getProject())
+                .parentTask(parent)
+                .build());
+
+        boolean isSubtask = parent != null;
+        activityLogService.log(
+                userId,
+                isSubtask ? ActionType.SUBTASK_CREATED : ActionType.TASK_CREATED,
+                isSubtask ? "SUBTASK" : "TASK",
+                copy.getId(),
+                copy.getTitle()
+        );
+
+        for (Task sub : taskRepository.findByParentTaskIdAndDeletedFalse(source.getId())) {
+            copyTree(sub, copy, sub.getTitle(), userId);
+        }
+        return copy;
+    }
+
+    /**
+     * Compone el título de una copia: el original seguido de un espacio y el sufijo.
+     *
+     * <p>Si el resultado pasaría de {@value #MAX_TITLE_LENGTH} caracteres, recorta el
+     * título original para que quepa el sufijo, sin partir un par sustituto UTF-16 y
+     * quitando los espacios finales del trozo.</p>
+     *
+     * @param title  título original
+     * @param suffix sufijo localizado; {@code null} o en blanco para devolver el título tal cual
+     * @return título de la copia
+     */
+    static String copyTitle(String title, String suffix) {
+        if (suffix == null || suffix.isBlank()) {
+            return title;
+        }
+        String tail = " " + suffix.strip();
+        String base = title;
+        int maxBase = MAX_TITLE_LENGTH - tail.length();
+        if (base.length() > maxBase) {
+            base = base.substring(0, maxBase);
+            // No dejamos medio emoji al final del trozo
+            if (!base.isEmpty() && Character.isHighSurrogate(base.charAt(base.length() - 1))) {
+                base = base.substring(0, base.length() - 1);
+            }
+        }
+        return base.stripTrailing() + tail;
     }
 
     /**

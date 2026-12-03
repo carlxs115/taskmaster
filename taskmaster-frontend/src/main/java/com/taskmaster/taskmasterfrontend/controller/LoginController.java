@@ -120,8 +120,9 @@ public class LoginController {
                     applyUserTheme();
 
                     Platform.runLater(() -> {
-                        navigateToMain();
+                        MainController main = navigateToMain();
                         checkBirthday();
+                        if (main != null) main.showDueSummary();
                     });
 
                 } else {
@@ -191,8 +192,10 @@ public class LoginController {
     /**
      * Carga la vista principal y reemplaza la escena actual con ella,
      * aplicando el tema activo y maximizando la ventana.
+     *
+     * @return controlador de la vista principal, o {@code null} si no se pudo cargar
      */
-    private void navigateToMain() {
+    private MainController navigateToMain() {
         try {
             FXMLLoader loader = new FXMLLoader(
                     getClass().getResource("/com/taskmaster/taskmasterfrontend/main-view.fxml"),
@@ -222,11 +225,14 @@ public class LoginController {
                 stage.setMaximized(true);
             });
 
+            return loader.getController();
+
         } catch (Exception e) {
             Platform.runLater(() -> {
                 showError(lm.get("error.open.dialog"));
                 loginButton.setDisable(false);
             });
+            return null;
         }
     }
 

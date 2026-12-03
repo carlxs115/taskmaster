@@ -1,7 +1,9 @@
 package com.taskmaster.taskmasterbackend.controller;
 
 import com.taskmaster.taskmasterbackend.dto.CalendarTaskDTO;
+import com.taskmaster.taskmasterbackend.dto.request.DuplicateTaskRequest;
 import com.taskmaster.taskmasterbackend.dto.request.TaskRequest;
+import com.taskmaster.taskmasterbackend.dto.response.DueTaskResponse;
 import com.taskmaster.taskmasterbackend.dto.response.HomeResponse;
 import com.taskmaster.taskmasterbackend.dto.response.ProjectWithTasksResponse;
 import com.taskmaster.taskmasterbackend.dto.response.TaskResponse;
@@ -183,6 +185,22 @@ public class TaskController {
 
         Long userId = securityUtils.getUserId(userDetails);
         return ResponseEntity.ok(taskService.getTasksForCalendar(userId, year, month));
+    }
+
+    /**
+     * GET /api/tasks/due-soon
+     * Devuelve las tareas raíz activas del usuario vencidas o que vencen en los próximos
+     * días (resumen de vencimientos al iniciar sesión), ordenadas por fecha límite.
+     *
+     * @param userDetails usuario autenticado inyectado por Spring Security
+     * @return 200 OK con la lista de tareas (posiblemente vacía)
+     */
+    @GetMapping("/due-soon")
+    public ResponseEntity<List<DueTaskResponse>> getDueSoonTasks(
+            @AuthenticationPrincipal UserDetails userDetails) {
+
+        Long userId = securityUtils.getUserId(userDetails);
+        return ResponseEntity.ok(taskService.getDueSoonTasks(userId));
     }
 
     /**
@@ -480,6 +498,29 @@ public class TaskController {
 
         Long userId = securityUtils.getUserId(userDetails);
         return ResponseEntity.ok(toResponse(taskService.restoreTask(id, userId)));
+    }
+
+    /**
+     * POST /api/tasks/{id}/duplicate
+     * Duplica una tarea del usuario autenticado junto con sus subtareas activas.
+     * La copia queda en el mismo proyecto y bajo el mismo padre, en estado {@code TODO},
+     * sin dependencias ni registros de trabajo.
+     *
+     * @param id          identificador de la tarea a duplicar
+     * @param request     cuerpo opcional con el sufijo localizado del título
+     * @param userDetails usuario autenticado inyectado por Spring Security
+     * @return 201 Created con la copia raíz
+     */
+    @PostMapping("/{id}/duplicate")
+    public ResponseEntity<TaskResponse> duplicateTask(
+            @PathVariable Long id,
+            @Valid @RequestBody(required = false) DuplicateTaskRequest request,
+            @AuthenticationPrincipal UserDetails userDetails) {
+
+        Long userId = securityUtils.getUserId(userDetails);
+        String suffix = request != null ? request.getTitleSuffix() : null;
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(toResponse(taskService.duplicateTask(id, suffix, userId)));
     }
 
 
