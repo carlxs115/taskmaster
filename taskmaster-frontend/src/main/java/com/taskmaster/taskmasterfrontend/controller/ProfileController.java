@@ -28,6 +28,7 @@ import org.slf4j.LoggerFactory;
 
 import java.io.File;
 import java.io.FileInputStream;
+import java.math.BigDecimal;
 import java.net.http.HttpResponse;
 import java.text.MessageFormat;
 import java.time.LocalDate;
@@ -58,6 +59,8 @@ public class ProfileController {
     @FXML private Label birthDateLabel;
     @FXML private Label createdAtLabel;
     @FXML private HBox statsRow;
+    @FXML private HBox estimationRow;
+    @FXML private Label estimationNoteLabel;
     @FXML private Label completionRateLabel;
     @FXML private StackPane completionBarFill;
     @FXML private VBox activityLogContainer;
@@ -428,6 +431,60 @@ public class ProfileController {
         // Sin limitar maxWidth, el StackPane del fondo estira el relleno a todo el ancho
         completionBarFill.setMaxWidth(Region.USE_PREF_SIZE);
         completionBarFill.prefWidthProperty().bind(track.widthProperty().multiply(fraction));
+
+        renderEstimation(stats);
+    }
+
+    /**
+     * Construye el bloque «Estimado frente a registrado» (FUN-4): horas estimadas, horas
+     * registradas y desviación (en horas y en %) de las tareas completadas o entregadas con
+     * estimación. Sin datos, la desviación se muestra como «—» y la nota lo explica.
+     *
+     * @param stats nodo JSON con las estadísticas del usuario
+     */
+    private void renderEstimation(JsonNode stats) {
+        long count          = stats.path("estimatedTaskCount").asLong(0);
+        BigDecimal estimated = stats.path("estimatedHours").decimalValue();
+        BigDecimal logged    = stats.path("loggedHours").decimalValue();
+        BigDecimal deviation = stats.path("deviationHours").decimalValue();
+        JsonNode pct         = stats.path("deviationPercent");
+        boolean hasPct       = pct.isNumber();
+
+        VBox deviationCard = hasPct
+                ? createStatCard(
+                        MessageFormat.format(lm.get("profile.stats.estimation.percent"), signed(pct.asInt())),
+                        MessageFormat.format(lm.get("profile.stats.estimation.deviation.hours"), signedHours(deviation)),
+                        deviation.signum() > 0 ? "#e74c3c" : "#22c55e")
+                : createStatCard("—", lm.get("profile.stats.estimation.deviation"), "#888888");
+
+        estimationRow.getChildren().setAll(
+                createStatCard(hours(estimated), lm.get("profile.stats.estimation.estimated"), "#3b82f6"),
+                createStatCard(hours(logged),    lm.get("profile.stats.estimation.logged"),    "#7c3aed"),
+                deviationCard
+        );
+
+        for (javafx.scene.Node c : estimationRow.getChildren()) {
+            HBox.setHgrow(c, Priority.ALWAYS);
+        }
+
+        estimationNoteLabel.setText(count > 0
+                ? MessageFormat.format(lm.get("profile.stats.estimation.note"), String.valueOf(count))
+                : lm.get("profile.stats.estimation.empty"));
+    }
+
+    /** Formatea unas horas con el sufijo «h» y sin ceros finales (6.5h). */
+    private String hours(BigDecimal h) {
+        return MessageFormat.format(lm.get("profile.stats.estimation.hours"), h.stripTrailingZeros().toPlainString());
+    }
+
+    /** Horas sin sufijo y con «+» explícito si son positivas (+1.5). */
+    private String signedHours(BigDecimal h) {
+        return (h.signum() > 0 ? "+" : "") + h.stripTrailingZeros().toPlainString();
+    }
+
+    /** Entero con «+» explícito si es positivo (+17). */
+    private String signed(int n) {
+        return (n > 0 ? "+" : "") + n;
     }
 
     /**
