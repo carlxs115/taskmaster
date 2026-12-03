@@ -39,6 +39,7 @@ public class IconCatalog {
 
     public static final String ACTION_CREATE       = "fas-plus";
     public static final String ACTION_EDIT         = "fas-pen";
+    public static final String ACTION_DUPLICATE    = "fas-copy";
     public static final String ACTION_DELETE       = "fas-trash";
     public static final String ACTION_SAVE         = "fas-check";
     public static final String ACTION_CANCEL       = "fas-times";

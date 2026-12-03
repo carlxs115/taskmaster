@@ -1098,11 +1098,13 @@ public class MainController {
             th.start();
         });
 
-        // Botón de menú contextual editar/eliminar
-        Button menuBtn = MenuButtonFactory.createEditDeleteMenu(
+        // Botón de menú contextual editar/duplicar/eliminar
+        Button menuBtn = MenuButtonFactory.createEditDuplicateDeleteMenu(
                 lm.get("common.menu.edit"),
+                lm.get("common.menu.duplicate"),
                 lm.get("common.menu.delete"),
                 () -> handleEditTask(task),
+                () -> handleDuplicateTask(taskId),
                 () -> handleDeleteTask(taskId)
         );
 
@@ -2273,6 +2275,46 @@ public class MainController {
             t.setDaemon(true);
             t.start();
         });
+    }
+
+    /**
+     * Duplica la tarea en el backend, con sus subtareas activas, y recarga la vista activa.
+     * No pide confirmación porque no es una acción destructiva.
+     *
+     * @param taskId Identificador de la tarea a duplicar.
+     */
+    private void handleDuplicateTask(Long taskId) {
+        // Capturar el estado de navegación actual para restaurar la vista correcta tras duplicar
+        final Long   currentProjectId = selectedProjectId;
+        final String currentCategory  = selectedCategory;
+        final String currentTitle     = areaTitle.getText();
+        final String suffix           = lm.get("task.duplicate.suffix");
+
+        Thread t = new Thread(() -> {
+            try {
+                HttpResponse<String> resp = AppContext.getInstance().getApiService()
+                        .postWithAuth("/api/tasks/" + taskId + "/duplicate", Map.of("titleSuffix", suffix));
+                Platform.runLater(() -> {
+                    if (resp.statusCode() == 201) {
+                        // Recargar la vista que estaba activa antes de duplicar
+                        if (currentProjectId != null) {
+                            loadTasksForProject(currentProjectId);
+                        } else if (currentCategory != null) {
+                            loadTasksByCategory(currentCategory, currentTitle);
+                        } else {
+                            reloadTasks();
+                        }
+                    } else {
+                        showAlert("error.duplicate.task");
+                    }
+                });
+            } catch (Exception e) {
+                Platform.runLater(() -> showAlert("error.connection"));
+            }
+        });
+        t.setName("taskmaster-duplicate-task");
+        t.setDaemon(true);
+        t.start();
     }
 
     /**
