@@ -56,7 +56,8 @@ public class UserController {
     /**
      * GET /api/users/stats
      * Devuelve las estadísticas de actividad del usuario autenticado
-     * (total de tareas, completadas, pendientes, tasa de completado, etc.).
+     * (total de tareas, completadas, pendientes, tasa de completado, etc.) y la
+     * desviación entre horas estimadas y registradas.
      *
      * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con las estadísticas del usuario

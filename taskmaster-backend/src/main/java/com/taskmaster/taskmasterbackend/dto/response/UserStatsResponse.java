@@ -3,6 +3,8 @@ package com.taskmaster.taskmasterbackend.dto.response;
 import lombok.Builder;
 import lombok.Data;
 
+import java.math.BigDecimal;
+
 /**
  * DTO de respuesta con las estadísticas de actividad del usuario.
  *
@@ -40,4 +42,19 @@ public class UserStatsResponse {
      * división por cero.
      */
     private int completionRate;
+
+    /** Tareas activas terminadas (DONE o SUBMITTED) con duración estimada: la base de la desviación. */
+    private long estimatedTaskCount;
+
+    /** Suma de la duración estimada de esas tareas, en horas, con 2 decimales. */
+    private BigDecimal estimatedHours;
+
+    /** Suma de las horas registradas (WorkLog) en esas mismas tareas, con 2 decimales. */
+    private BigDecimal loggedHours;
+
+    /** loggedHours − estimatedHours: positivo si se ha trabajado más de lo estimado. */
+    private BigDecimal deviationHours;
+
+    /** deviationHours sobre estimatedHours en % (entero, half-up); null si no hay horas estimadas. */
+    private Integer deviationPercent;
 }

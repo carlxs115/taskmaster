@@ -1,12 +1,14 @@
 package com.taskmaster.taskmasterbackend.repository;
 
 import com.taskmaster.taskmasterbackend.model.WorkLog;
+import com.taskmaster.taskmasterbackend.model.enums.TaskStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -42,6 +44,24 @@ public interface WorkLogRepository extends JpaRepository<WorkLog, Long> {
      */
     @Query("SELECT COALESCE(SUM(w.hours), 0) FROM WorkLog w WHERE w.task.id = :taskId")
     BigDecimal sumHoursByTaskId(@Param("taskId") Long taskId);
+
+    /**
+     * Suma todos los registros de trabajo (de cualquier fecha) de las tareas activas de un
+     * usuario que están en alguno de los estados indicados y tienen duración estimada.
+     * Usa el mismo filtro que {@code TaskRepository.countActiveEstimatedTasksByStatusIn} y
+     * {@code sumActiveEstimatedDurationByStatusIn}, para que horas y estimaciones sean de
+     * las mismas tareas. Cada tarea aporta solo sus propios registros, no los de sus subtareas.
+     *
+     * @param userId   identificador del usuario
+     * @param statuses estados que entran en el cálculo
+     * @return suma de horas registradas, o {@code 0} si no hay registros
+     */
+    @Query("SELECT COALESCE(SUM(w.hours), 0) FROM WorkLog w JOIN w.task t LEFT JOIN t.project p " +
+            "WHERE t.user.id = :userId AND t.deleted = false " +
+            "AND (p IS NULL OR p.deleted = false) " +
+            "AND t.status IN :statuses AND t.estimatedDuration IS NOT NULL")
+    BigDecimal sumHoursOfActiveEstimatedTasksByStatusIn(@Param("userId") Long userId,
+                                                        @Param("statuses") Collection<TaskStatus> statuses);
 
     /**
      * Elimina todos los registros de trabajo asociados a las tareas de un usuario.
