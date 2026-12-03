@@ -2169,6 +2169,7 @@ public class MainController {
         confirm.setContentText(
                 MessageFormat.format(lm.get("confirm.delete.project"), projectName));
 
+        DialogUtil.localizeButtons(confirm);
         confirm.showAndWait().ifPresent(r -> {
             if (r != ButtonType.OK) return;
 
@@ -2247,6 +2248,7 @@ public class MainController {
         confirm.setHeaderText(null);
         confirm.setContentText(lm.get("confirm.delete.task"));
 
+        DialogUtil.localizeButtons(confirm);
         confirm.showAndWait().ifPresent(r -> {
             if (r != ButtonType.OK) return;
 
@@ -2636,6 +2638,7 @@ public class MainController {
         alert.setTitle(lm.get("error.title"));
         alert.setHeaderText(null);
         alert.setContentText(lm.get(messageKey));
+        DialogUtil.localizeButtons(alert);
         alert.showAndWait();
     }
 
