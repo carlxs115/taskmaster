@@ -3,6 +3,7 @@ package com.taskmaster.taskmasterfrontend.controller;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.taskmaster.taskmasterfrontend.util.DialogUtil;
 import com.taskmaster.taskmasterfrontend.util.AppContext;
 import com.taskmaster.taskmasterfrontend.util.LanguageManager;
 import javafx.application.Platform;
@@ -408,6 +409,7 @@ public class TrashController {
         confirm.setTitle(lm.get("trash.empty.confirm.title"));
         confirm.setHeaderText(null);
         confirm.setContentText(lm.get("trash.empty.confirm.content"));
+        DialogUtil.localizeButtons(confirm);
         confirm.showAndWait().ifPresent(response -> {
             if (response == ButtonType.OK) {
                 Thread thread = new Thread(() -> {
@@ -518,6 +520,7 @@ public class TrashController {
         confirm.setTitle(lm.get("trash.delete.confirm.title"));
         confirm.setHeaderText(null);
         confirm.setContentText(lm.get("trash.delete.confirm.content"));
+        DialogUtil.localizeButtons(confirm);
         return confirm.showAndWait()
                 .map(r -> r != ButtonType.OK)
                 .orElse(true);
@@ -565,6 +568,7 @@ public class TrashController {
         alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(message);
+        DialogUtil.localizeButtons(alert);
         alert.showAndWait();
     }
 }

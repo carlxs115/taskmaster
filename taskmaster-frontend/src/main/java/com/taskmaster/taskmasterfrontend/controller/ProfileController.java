@@ -3,6 +3,7 @@ package com.taskmaster.taskmasterfrontend.controller;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.taskmaster.taskmasterfrontend.util.DialogUtil;
 import com.taskmaster.taskmasterfrontend.util.AppContext;
 import com.taskmaster.taskmasterfrontend.util.AvatarView;
 import com.taskmaster.taskmasterfrontend.util.LanguageManager;
@@ -257,6 +258,7 @@ public class ProfileController {
         confirm.setTitle(lm.get("profile.avatar.delete.title"));
         confirm.setHeaderText(null);
         confirm.setContentText(lm.get("profile.avatar.delete.content"));
+        DialogUtil.localizeButtons(confirm);
         confirm.showAndWait().ifPresent(r -> {
             if (r == ButtonType.OK) {
                 Thread t = new Thread(() -> {
@@ -773,6 +775,7 @@ public class ProfileController {
         alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(message);
+        DialogUtil.localizeButtons(alert);
         alert.showAndWait();
     }
 }

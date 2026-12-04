@@ -76,6 +76,8 @@ public class MainController {
     @FXML private VBox  projectListContainer;
     @FXML private VBox  taskContainer;
     @FXML private Label emptyLabel;
+    @FXML private Label sidebarTasksLabel;
+    @FXML private Label sidebarProjectsLabel;
     @FXML private Label filterLabel;
     @FXML private Label sortLabel;
     @FXML private Button clearFiltersBtn;
@@ -1185,7 +1187,7 @@ public class MainController {
             LocalDate today = LocalDate.now();
             LocalDate due = LocalDate.parse(task.get("dueDate").asText().substring(0, 10));
             long daysLeft = ChronoUnit.DAYS.between(today, due);
-            Locale esLocale = Locale.of("es", "ES");
+            Locale locale = lm.getCurrentLocale();
 
             if (due.isBefore(today)) {
                 return new DueDateInfo(lm.get("date.overdue"), true, false);
@@ -1195,10 +1197,10 @@ public class MainController {
                 return new DueDateInfo(lm.get("date.tomorrow"), false, true);
             } else if (daysLeft <= 3) {
                 return new DueDateInfo(
-                        due.format(DateTimeFormatter.ofPattern("d MMM", esLocale)), false, true);
+                        due.format(DateTimeFormatter.ofPattern("d MMM", locale)), false, true);
             } else {
                 return new DueDateInfo(
-                        due.format(DateTimeFormatter.ofPattern("d MMM", esLocale)), false, false);
+                        due.format(DateTimeFormatter.ofPattern("d MMM", locale)), false, false);
             }
         } catch (Exception ignored) {
             return new DueDateInfo("", false, false);
@@ -2167,6 +2169,7 @@ public class MainController {
         confirm.setContentText(
                 MessageFormat.format(lm.get("confirm.delete.project"), projectName));
 
+        DialogUtil.localizeButtons(confirm);
         confirm.showAndWait().ifPresent(r -> {
             if (r != ButtonType.OK) return;
 
@@ -2245,6 +2248,7 @@ public class MainController {
         confirm.setHeaderText(null);
         confirm.setContentText(lm.get("confirm.delete.task"));
 
+        DialogUtil.localizeButtons(confirm);
         confirm.showAndWait().ifPresent(r -> {
             if (r != ButtonType.OK) return;
 
@@ -2634,6 +2638,7 @@ public class MainController {
         alert.setTitle(lm.get("error.title"));
         alert.setHeaderText(null);
         alert.setContentText(lm.get(messageKey));
+        DialogUtil.localizeButtons(alert);
         alert.showAndWait();
     }
 
@@ -2698,6 +2703,8 @@ public class MainController {
         btnTrash.setText(lm.get("sidebar.trash"));
         btnHelp.setText(lm.get("sidebar.help"));
         btnCalendar.setText(lm.get("sidebar.calendar"));
+        sidebarTasksLabel.setText(lm.get("sidebar.section.tasks"));
+        sidebarProjectsLabel.setText(lm.get("sidebar.section.projects"));
 
         // Barra superior
         createButton.setText(lm.get("topbar.create"));
