@@ -198,11 +198,11 @@ No hace falta `sudo` ni tener Maven instalado: los scripts usan el Maven Wrapper
 
 `start.sh` hace lo siguiente:
 
-1. La primera vez, compila el JAR del backend (`taskmaster-backend/target/taskmaster-0.0.1-SNAPSHOT.jar`). Puede tardar unos minutos mientras Maven descarga las dependencias.
+1. Compila el JAR del backend (`taskmaster-backend/target/taskmaster-0.0.1-SNAPSHOT.jar`) si no existe o si el código del backend (`src/` o `pom.xml`) es más reciente que él. La primera vez puede tardar unos minutos mientras Maven descarga las dependencias.
 2. Arranca el frontend, que lanza el backend como proceso hijo y lo detiene al cerrar la ventana.
 
-> [!IMPORTANT]
-> El JAR del backend solo se compila si no existe. Si actualizas el repositorio (`git pull`) o modificas el backend, borra `taskmaster-backend/target` antes de volver a ejecutar `./start.sh` para que se recompile.
+> [!NOTE]
+> Con el JAR al día no se recompila y el arranque es inmediato. Si la compilación falla, `start.sh` se detiene: no arranca con un JAR desfasado. Para forzar la recompilación, borra `taskmaster-backend/target`.
 
 ### Ejecución desde el código fuente (desarrollo)
 
