@@ -42,8 +42,8 @@ import java.util.regex.Pattern;
  * borrado de la antigua, renombrado y recreación de sus índices.</p>
  *
  * <p>Se ejecuta en {@code @PostConstruct}: inyectar el {@link EntityManagerFactory} garantiza
- * que Flyway (V1 en una BD nueva o <i>baseline</i> en una anterior, ROB-3) y el
- * {@code ddl-auto=update} ya han terminado, y el servidor web aún no acepta peticiones
+ * que Flyway (V1 y V1_1 en una BD nueva; <i>baseline</i> y V1_1 en una anterior, ROB-3 y
+ * ROB-6) y el {@code ddl-auto=update} ya han terminado, y el servidor web aún no acepta peticiones
  * (arranca cuando todos los singletons existen). Un fallo se registra y no impide el arranque.</p>
  *
  * <p>Si una migración de Flyway añade claves foráneas reales, la reconstrucción tendrá que
