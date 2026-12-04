@@ -751,7 +751,7 @@ public class MainController {
                             badgeStyle(getStatusColor(pStatus))),
                     createBadge(translatePriority(pPriority),
                             badgeStyle(getPriorityColor(pPriority))),
-                    createBadge(pCategory, getCategoryBadgeStyle(pCategory)),
+                    createBadge(TaskStyleHelper.translateCategory(pCategory, lm), getCategoryBadgeStyle(pCategory)),
                     createBadge(total + " " + lm.get("common.tasks").toLowerCase(),
                             "-fx-background-color: -tm-bg-app; -fx-text-fill: -tm-text-secondary; "
                                     + "-fx-background-radius: 10px; -fx-font-size: 10px; -fx-padding: 2 7 2 7;")
@@ -850,7 +850,7 @@ public class MainController {
             badges.getChildren().add(buildDueDateWidget(ddi));  // widget de fecha reutilizable
             badges.getChildren().add(createBadge(translateStatus(status), badgeStyle(getStatusColor(status))));
             badges.getChildren().add(createBadge(translatePriority(priority), badgeStyle(getPriorityColor(priority))));
-            badges.getChildren().add(createBadge(category, getCategoryBadgeStyle(category)));
+            badges.getChildren().add(createBadge(TaskStyleHelper.translateCategory(category, lm), getCategoryBadgeStyle(category)));
 
             row.getChildren().addAll(check, titleLabel, badges);
             // Clic en la fila (no en el checkbox) abre el detalle de la tarea
