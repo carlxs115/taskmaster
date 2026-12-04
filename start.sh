@@ -2,7 +2,7 @@
 
 # =============================================================================
 # TaskMaster — Script de arranque
-# Compila el JAR del backend si no existe y arranca el frontend JavaFX.
+# Compila el JAR del backend si no existe o si el código ha cambiado y arranca el frontend JavaFX.
 # El frontend se encarga de lanzar el backend y de detenerlo al cerrarse.
 # =============================================================================
 
@@ -16,11 +16,22 @@ echo "║   TaskMaster — Iniciando         ║"
 echo "╚══════════════════════════════════╝"
 echo ""
 
-# Compila el backend la primera vez (o si se ha borrado target/)
-if [ ! -f "$BACKEND_JAR" ]; then
-    echo "Compilando backend (solo la primera vez)..."
+# Devuelve 0 si hay que compilar el JAR del backend: no existe, o algo de
+# src/ o el pom.xml es más reciente que él.
+backend_necesita_compilar() {
+    [ ! -f "$BACKEND_JAR" ] && return 0
+    [ -n "$(find taskmaster-backend/src taskmaster-backend/pom.xml -newer "$BACKEND_JAR" -print -quit)" ]
+}
+
+if backend_necesita_compilar; then
+    if [ -f "$BACKEND_JAR" ]; then
+        echo "El backend ha cambiado desde la última compilación; recompilando..."
+    else
+        echo "Compilando backend (la primera vez puede tardar unos minutos)..."
+    fi
     (cd taskmaster-backend && ./mvnw -q -B package -DskipTests) || {
         echo "✗ No se pudo compilar el backend."
+        echo "  Para ver el detalle: cd taskmaster-backend && ./mvnw package -DskipTests"
         exit 1
     }
     echo "✓ Backend compilado"
