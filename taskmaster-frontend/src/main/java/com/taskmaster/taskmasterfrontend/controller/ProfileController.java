@@ -159,7 +159,7 @@ public class ProfileController {
         FileChooser fileChooser = new FileChooser();
         fileChooser.setTitle(lm.get("profile.avatar.title"));
         fileChooser.getExtensionFilters().add(
-                new FileChooser.ExtensionFilter("Imágenes", "*.png", "*.jpg", "*.jpeg"));
+                new FileChooser.ExtensionFilter(lm.get("profile.avatar.filter"), "*.png", "*.jpg", "*.jpeg"));
 
         File selected = fileChooser.showOpenDialog(avatarContainer.getScene().getWindow());
         if (selected == null) return;

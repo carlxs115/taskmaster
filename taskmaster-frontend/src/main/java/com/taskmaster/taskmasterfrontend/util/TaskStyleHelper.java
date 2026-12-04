@@ -93,6 +93,22 @@ public final class TaskStyleHelper {
     }
 
     /**
+     * Traduce un código de categoría del backend a su etiqueta localizada.
+     *
+     * @param category código de categoría (PERSONAL, ESTUDIOS, TRABAJO)
+     * @param lm       gestor de idioma
+     * @return etiqueta localizada, o el propio código si es desconocido
+     */
+    public static String translateCategory(String category, LanguageManager lm) {
+        return switch (category) {
+            case "PERSONAL" -> lm.get("category.PERSONAL");
+            case "ESTUDIOS" -> lm.get("category.ESTUDIOS");
+            case "TRABAJO" -> lm.get("category.TRABAJO");
+            default -> category;
+        };
+    }
+
+    /**
      * Traduce un código de prioridad del backend a su etiqueta localizada.
      *
      * @param priority código de prioridad (p.ej. {@code "MEDIUM"})

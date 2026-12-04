@@ -220,7 +220,7 @@ public class TaskDetailController {
                 + "-fx-background-radius: 10px; -fx-text-fill: white; "
                 + "-fx-background-color: " + TaskStyleHelper.getPriorityColor(priority) + ";");
 
-        categoryBadge.setText(category);
+        categoryBadge.setText(TaskStyleHelper.translateCategory(category, lm));
         categoryBadge.setStyle("-fx-font-size: 11px; -fx-padding: 3 10 3 10; "
                 + "-fx-background-radius: 10px; "
                 + TaskStyleHelper.getCategoryBadgeStyle(category));
