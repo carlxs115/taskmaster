@@ -4,6 +4,7 @@ import com.taskmaster.taskmasterbackend.config.BackupPaths;
 import jakarta.persistence.EntityManagerFactory;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationInfo;
+import org.flywaydb.core.api.configuration.FluentConfiguration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.builder.SpringApplicationBuilder;
@@ -39,7 +40,9 @@ import static org.mockito.Mockito.mock;
 /**
  * Tests de las migraciones de Flyway (ROB-3): una BD nueva se crea con V1, que coincide con
  * el esquema que genera Hibernate, y una BD anterior a Flyway (v1.0.0 a v1.1.1, también
- * restaurada con FUN-1) se marca como V1 (<i>baseline</i>) sin perder datos.
+ * restaurada con FUN-1) se marca como V1 (<i>baseline</i>) sin perder datos. A las de la v1.0.0
+ * les añade dentro de Flyway lo que les falta la migración Java V1_1 (ROB-6), antes de cualquier
+ * migración posterior y de Hibernate.
  *
  * <p>Cada test usa su propia SQLite en un {@code @TempDir} y arranca la aplicación real con
  * {@link SpringApplicationBuilder}, sin servidor web: los argumentos de línea de comandos mandan
@@ -57,6 +60,7 @@ class FlywayMigrationTest {
     private static final String ESQUEMA_V100 = "esquemas/esquema-v1.0.0.sql";
     private static final String BASELINE = "1|BASELINE|1|Esquema anterior a Flyway (v1.0.0-v1.1.1)";
     private static final String V1_SQL = "1|SQL|1|esquema base";
+    private static final String V1_1 = "1.1|JDBC|1|completar bd anteriores";
 
     /** Reloj fijo para la marca de {@code restore-previous/}. */
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-11-28T10:15:30Z"), ZoneOffset.UTC);
@@ -108,7 +112,7 @@ class FlywayMigrationTest {
 
         arrancarYParar(db);
 
-        assertThat(historial(db)).containsExactly(V1_SQL);
+        assertThat(historial(db)).containsExactly(V1_SQL, V1_1);
         // ddl-auto=update no ha añadido ni alterado nada sobre lo que crea V1
         assertThat(SchemaSnapshot.textoTablas(db)).isEqualTo(SchemaSnapshot.textoTablas(esquemaDeFlyway("b")));
     }
@@ -120,7 +124,7 @@ class FlywayMigrationTest {
 
         arrancarYParar(db);
 
-        assertThat(historial(db)).containsExactly(V1_SQL);
+        assertThat(historial(db)).containsExactly(V1_SQL, V1_1);
     }
 
     @Test
@@ -132,9 +136,9 @@ class FlywayMigrationTest {
 
         arrancarYParar(db);
 
-        assertThat(historial(db)).containsExactly(BASELINE);
+        assertThat(historial(db)).containsExactly(BASELINE, V1_1);
         assertThat(datos(db, TABLAS_V100)).isEqualTo(antes);
-        // Lo que faltaba de la v1.1.0 lo añade ddl-auto=update, vacío en las filas antiguas
+        // Lo que faltaba de la v1.1.0 lo añade V1_1 dentro de Flyway, vacío en las filas antiguas
         assertThat(columna(db, "SELECT estimated_duration FROM projects")).containsOnlyNulls().hasSize(2);
         assertThat(columna(db, "SELECT estimated_duration FROM tasks")).containsOnlyNulls().hasSize(3);
         assertThat(columna(db, "SELECT count(*) FROM task_dependencies")).containsExactly(0);
@@ -144,10 +148,10 @@ class FlywayMigrationTest {
         execute(db, "DELETE FROM activity_log WHERE id = 9");
         assertThat(SchemaSnapshot.of(db)).isEqualTo(esquemaHibernate());
 
-        // Un segundo arranque no repite el baseline ni toca los datos
+        // Un segundo arranque no repite el baseline ni la V1_1 ni toca los datos
         arrancarYParar(db);
 
-        assertThat(historial(db)).containsExactly(BASELINE);
+        assertThat(historial(db)).containsExactly(BASELINE, V1_1);
         assertThat(datos(db, TABLAS_V100)).isEqualTo(antes);
     }
 
@@ -161,7 +165,8 @@ class FlywayMigrationTest {
 
         arrancarYParar(db);
 
-        assertThat(historial(db)).containsExactly(BASELINE);
+        // La V1_1 no tiene nada que añadir a una BD de la v1.1.x
+        assertThat(historial(db)).containsExactly(BASELINE, V1_1);
         assertThat(SchemaSnapshot.textoTablas(db)).isEqualTo(textoAntes);
         assertThat(datos(db, TABLAS_V11)).isEqualTo(antes);
     }
@@ -174,12 +179,15 @@ class FlywayMigrationTest {
         insertarFilasV100(db);
         Map<String, List<List<Object>>> antes = datos(db, TABLAS_V100);
         arrancarYParar(db, "--spring.flyway.enabled=false");
-        assertThat(SchemaSnapshot.textoTablas(db)).isNotEqualTo(SchemaSnapshot.textoTablas(esquemaDeFlyway("b")));
+        Map<String, String> textoAntes = SchemaSnapshot.textoTablas(db);
+        assertThat(textoAntes).isNotEqualTo(SchemaSnapshot.textoTablas(esquemaDeFlyway("b")));
 
         arrancarYParar(db);
 
-        assertThat(historial(db)).containsExactly(BASELINE);
+        assertThat(historial(db)).containsExactly(BASELINE, V1_1);
         assertThat(datos(db, TABLAS_V100)).isEqualTo(antes);
+        // La V1_1 no tiene nada que añadir: ya lo hizo ddl-auto=update en la v1.1.x
+        assertThat(SchemaSnapshot.textoTablas(db)).isEqualTo(textoAntes);
         // El texto de las tablas no coincide con V1 (columna al final, CHECK reconstruido), la estructura sí
         assertThat(SchemaSnapshot.of(db)).isEqualTo(esquemaHibernate());
     }
@@ -197,9 +205,9 @@ class FlywayMigrationTest {
 
         assertThat(pendiente(db)).doesNotExist();
         assertThat(historial(db.resolveSibling("restore-previous").resolve("20261128-101530")
-                .resolve("taskmaster.db"))).containsExactly(V1_SQL);
+                .resolve("taskmaster.db"))).containsExactly(V1_SQL, V1_1);
         arrancarYParar(db);
-        assertThat(historial(db)).containsExactly(BASELINE);
+        assertThat(historial(db)).containsExactly(BASELINE, V1_1);
         assertThat(datos(db, TABLAS_V100)).isEqualTo(copia);
         assertThat(SchemaSnapshot.of(db)).isEqualTo(esquemaHibernate());
 
@@ -213,7 +221,7 @@ class FlywayMigrationTest {
         new PendingRestoreApplier().apply(new BackupPaths(db2, avatares(db2)), "127.0.0.1", 0, CLOCK);
         arrancarYParar(db2);
 
-        assertThat(historial(db2)).containsExactly(V1_SQL);
+        assertThat(historial(db2)).containsExactly(V1_SQL, V1_1);
         assertThat(datos(db2, TABLAS_V11)).isEqualTo(copia2);
     }
 
@@ -225,13 +233,96 @@ class FlywayMigrationTest {
         Flyway.configure().dataSource(url(db), null, null)
                 .locations("classpath:db/migration", "filesystem:" + futuras)
                 .load().migrate();
-        assertThat(historial(db)).containsExactly(V1_SQL, "2|SQL|1|prueba");
+        assertThat(historial(db)).containsExactly(V1_SQL, V1_1, "2|SQL|1|prueba");
 
-        // La aplicación solo conoce V1: ignora la V2 aplicada (*:future) y arranca
+        // La aplicación solo conoce V1 y V1_1: ignora la V2 aplicada (*:future) y arranca
         arrancarYParar(db);
 
-        assertThat(historial(db)).containsExactly(V1_SQL, "2|SQL|1|prueba");
+        assertThat(historial(db)).containsExactly(V1_SQL, V1_1, "2|SQL|1|prueba");
         assertThat(columna(db, "SELECT count(*) FROM prueba_v2")).containsExactly(0);
+    }
+
+    @Test
+    void bdDeLaV100SeCompletaDentroDeFlyway() throws Exception {
+        Path db = bd("v100-flyway");
+        ejecutarScript(db, ESQUEMA_V100);
+        insertarFilasV100(db);
+        Map<String, List<List<Object>>> antes = datos(db, TABLAS_V100);
+
+        // Solo Flyway, sin Hibernate: lo que ve una migración posterior a V1 (ROB-6)
+        migrarComoLaApp(db);
+
+        assertThat(historial(db)).containsExactly(BASELINE, V1_1);
+        assertThat(columna(db, "SELECT count(*) FROM task_dependencies")).containsExactly(0);
+        assertThat(columna(db, "SELECT estimated_duration FROM projects")).containsOnlyNulls().hasSize(2);
+        assertThat(columna(db, "SELECT estimated_duration FROM tasks")).containsOnlyNulls().hasSize(3);
+        assertThat(datos(db, TABLAS_V100)).isEqualTo(antes);
+
+        new EnumCheckMigration(new DriverManagerDataSource(url(db)), mock(EntityManagerFactory.class)).migrate();
+        assertThat(SchemaSnapshot.of(db)).isEqualTo(esquemaHibernate());
+
+        // Deja exactamente lo que dejaba ddl-auto=update en la v1.1.x
+        Path otra = bd("v100-update");
+        ejecutarScript(otra, ESQUEMA_V100);
+        arrancarYParar(otra, "--spring.flyway.enabled=false");
+        assertThat(SchemaSnapshot.textoTablas(db)).isEqualTo(SchemaSnapshot.textoTablas(otra));
+    }
+
+    @Test
+    void primeraV2QueTocaLasTablasNuevasArrancaConUnaBdDeLaV100() throws Exception {
+        Path db = bd("v100-v2");
+        ejecutarScript(db, ESQUEMA_V100);
+        insertarFilasV100(db);
+        Map<String, List<List<Object>>> antes = datos(db, TABLAS_V100);
+        Path futuras = Files.createDirectories(dir.resolve("futuras-trampa"));
+        Files.writeString(futuras.resolve("V2__prueba_trampa.sql"), """
+                create index idx_prueba_depends_on on task_dependencies (depends_on_task_id);
+                update tasks set estimated_duration = estimated_duration;
+                update projects set estimated_duration = estimated_duration;
+                """);
+
+        // Baseline, V1_1 y V2 en la misma pasada, antes de que ddl-auto=update cree nada
+        assertThatCode(() -> arrancarYParar(db,
+                "--spring.flyway.locations=classpath:db/migration,filesystem:" + futuras))
+                .doesNotThrowAnyException();
+
+        assertThat(historial(db)).containsExactly(BASELINE, V1_1, "2|SQL|1|prueba trampa");
+        assertThat(datos(db, TABLAS_V100)).isEqualTo(antes);
+    }
+
+    @Test
+    void bdConHistorialV1RecibeLaV1_1SinCambios() throws Exception {
+        // BD creada o ya marcada por la v1.2.0: historial V1 y el esquema completo
+        Path db = bd("v120");
+        Flyway.configure().dataSource(url(db), null, null).target("1").load().migrate();
+        assertThat(historial(db)).containsExactly(V1_SQL);
+        insertarFilasV11(db);
+        Map<String, String> textoAntes = SchemaSnapshot.textoTablas(db);
+        Map<String, List<List<Object>>> antes = datos(db, TABLAS_V11);
+
+        arrancarYParar(db);
+
+        assertThat(historial(db)).containsExactly(V1_SQL, V1_1);
+        assertThat(SchemaSnapshot.textoTablas(db)).isEqualTo(textoAntes);
+        assertThat(datos(db, TABLAS_V11)).isEqualTo(antes);
+    }
+
+    @Test
+    void bdAMediasSoloCompletaLoQueFalta() throws Exception {
+        Path db = bd("a-medias");
+        ejecutarScript(db, ESQUEMA_V100);
+        execute(db, "ALTER TABLE tasks ADD COLUMN estimated_duration numeric(6,2)",
+                "create table task_dependencies (task_id bigint not null, depends_on_task_id bigint not null, "
+                        + "primary key (task_id, depends_on_task_id))");
+
+        // Sin «duplicate column» ni «table already exists»
+        assertThatCode(() -> migrarComoLaApp(db)).doesNotThrowAnyException();
+
+        assertThat(historial(db)).containsExactly(BASELINE, V1_1);
+        assertThat(columna(db, "SELECT count(*) FROM pragma_table_info('projects') "
+                + "WHERE name = 'estimated_duration'")).containsExactly(1);
+        new EnumCheckMigration(new DriverManagerDataSource(url(db)), mock(EntityManagerFactory.class)).migrate();
+        assertThat(SchemaSnapshot.of(db)).isEqualTo(esquemaHibernate());
     }
 
     @Test
@@ -304,6 +395,21 @@ class FlywayMigrationTest {
 
     private static void migrarSoloFlyway(Path db) {
         Flyway.configure().dataSource(url(db), null, null).load().migrate();
+    }
+
+    /**
+     * Solo Flyway, con la configuración de {@code application.properties} (baseline incluido) y
+     * sin Hibernate: el estado en el que corre una migración posterior a V1.
+     */
+    private static void migrarComoLaApp(Path db, String... locations) {
+        FluentConfiguration configuracion = Flyway.configure().dataSource(url(db), null, null)
+                .baselineOnMigrate(true)
+                .baselineVersion("1")
+                .baselineDescription("Esquema anterior a Flyway (v1.0.0-v1.1.1)");
+        if (locations.length > 0) {
+            configuracion.locations(locations);
+        }
+        configuracion.load().migrate();
     }
 
     @FunctionalInterface
