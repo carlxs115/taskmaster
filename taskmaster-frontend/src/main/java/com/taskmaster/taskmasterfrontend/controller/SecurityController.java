@@ -3,6 +3,7 @@ package com.taskmaster.taskmasterfrontend.controller;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.taskmaster.taskmasterfrontend.util.DialogUtil;
 import com.taskmaster.taskmasterfrontend.util.AppContext;
 import com.taskmaster.taskmasterfrontend.util.IconCatalog;
 import com.taskmaster.taskmasterfrontend.util.LanguageManager;
@@ -392,6 +393,7 @@ public class SecurityController {
         alert.setTitle(lm.get("security.info.title"));
         alert.setHeaderText(null);
         alert.setContentText(msg);
+        DialogUtil.localizeButtons(alert);
         alert.showAndWait();
     }
 }

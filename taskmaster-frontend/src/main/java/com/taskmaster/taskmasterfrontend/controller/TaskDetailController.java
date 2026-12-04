@@ -449,6 +449,7 @@ public class TaskDetailController {
         dialog.setHeaderText(null);
         dialog.setContentText(lm.get("task.detail.dependencies.add.prompt"));
 
+        DialogUtil.localizeButtons(dialog);
         dialog.showAndWait().ifPresent(input -> {
             String trimmed = input.trim();
             if (trimmed.isEmpty()) return;
@@ -494,6 +495,7 @@ public class TaskDetailController {
         confirm.setTitle(lm.get("task.detail.dependencies.remove.title"));
         confirm.setHeaderText(null);
         confirm.setContentText(lm.get("task.detail.dependencies.remove.content"));
+        DialogUtil.localizeButtons(confirm);
         confirm.showAndWait().ifPresent(r -> {
 
             if (r != ButtonType.OK) return;
@@ -751,6 +753,7 @@ public class TaskDetailController {
         confirm.setTitle(lm.get("task.detail.subtask.delete.title"));
         confirm.setHeaderText(null);
         confirm.setContentText(lm.get("task.detail.subtask.delete.content"));
+        DialogUtil.localizeButtons(confirm);
         confirm.showAndWait().ifPresent(r -> {
 
             if (r != ButtonType.OK) return;
@@ -961,6 +964,7 @@ public class TaskDetailController {
         confirm.setTitle(lm.get("task.detail.worklog.delete.title"));
         confirm.setHeaderText(null);
         confirm.setContentText(lm.get("task.detail.worklog.delete.content"));
+        DialogUtil.localizeButtons(confirm);
         confirm.showAndWait().ifPresent(r -> {
             if (r != ButtonType.OK) return;
             Thread thread = new Thread(() -> {
@@ -1144,6 +1148,7 @@ public class TaskDetailController {
         alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(message);
+        DialogUtil.localizeButtons(alert);
         alert.showAndWait();
     }
 }

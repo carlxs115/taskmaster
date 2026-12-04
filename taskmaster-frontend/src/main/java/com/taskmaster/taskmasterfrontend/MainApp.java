@@ -1,5 +1,6 @@
 package com.taskmaster.taskmasterfrontend;
 
+import com.taskmaster.taskmasterfrontend.util.DialogUtil;
 import com.taskmaster.taskmasterfrontend.util.LanguageManager;
 import com.taskmaster.taskmasterfrontend.util.ThemeManager;
 import javafx.application.Application;
@@ -246,6 +247,7 @@ public class MainApp extends Application {
         alert.setHeaderText(null);
         alert.setContentText(MessageFormat.format(
                 lm.get("startup.port.busy.content"), String.valueOf(BACKEND_PORT)));
+        DialogUtil.localizeButtons(alert);
         alert.showAndWait();
     }
 
