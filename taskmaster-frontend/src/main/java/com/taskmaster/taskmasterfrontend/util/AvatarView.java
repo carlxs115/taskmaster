@@ -164,6 +164,7 @@ public class AvatarView extends StackPane {
     /**
      * Devuelve un color de la paleta de forma determinista a partir del username.
      * El mismo nombre produce siempre el mismo color porque se basa en el hashCode.
+     *
      * @return color en formato hex seleccionado de {@link #PALETTE}
      */
     private static String colorFor(String username) {

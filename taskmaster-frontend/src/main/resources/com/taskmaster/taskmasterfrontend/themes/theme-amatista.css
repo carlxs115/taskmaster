@@ -565,7 +565,7 @@
     -fx-icon-color: #e74c3c;
 }
 
-/* Variante: solo el icono en rojo, texto normal (Cerrar sesión) */
+/* Variante: icono en rojo (Cerrar sesión) */
 .context-menu .menu-item.menu-item-danger-icon .ikonli-font-icon {
     -fx-icon-color: #e74c3c;
 }

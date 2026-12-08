@@ -305,7 +305,6 @@ public class SmartDatePicker extends HBox {
     }
 
     private void syncHeaderCombos() {
-        // Sincronizar los combos con el mes mostrado
         monthCombo.getSelectionModel().select(displayedMonth.getMonthValue() - 1);
         int yearIdx = yearCombo.getItems().indexOf(displayedMonth.getYear());
         if (yearIdx >= 0) yearCombo.getSelectionModel().select(yearIdx);
