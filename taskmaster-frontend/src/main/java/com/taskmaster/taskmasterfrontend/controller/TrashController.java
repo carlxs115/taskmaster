@@ -62,8 +62,6 @@ public class TrashController {
     /**
      * Registra el callback que se ejecutará al restaurar un elemento,
      * para que el controlador padre pueda refrescar su vista.
-     *
-     * @param callback acción a ejecutar al detectar un cambio en la papelera
      */
     public void setOnTrashChanged(Runnable callback) {
         this.onTrashChanged = callback;
@@ -202,9 +200,6 @@ public class TrashController {
      * Construye la tarjeta visual de una tarea eliminada con su título,
      * badges de prioridad y categoría, fechas de eliminación/purga y
      * botones de restaurar y eliminar permanentemente.
-     *
-     * @param task nodo JSON con los datos de la tarea
-     * @return {@link HBox} con el contenido visual de la tarjeta
      */
     private HBox createTrashTaskCard(JsonNode task) {
         long taskId = task.get("id").asLong();
@@ -241,9 +236,6 @@ public class TrashController {
     /**
      * Construye la tarjeta visual de un proyecto eliminado con su nombre,
      * badges de prioridad y categoría, fechas y botones de acción.
-     *
-     * @param project nodo JSON con los datos del proyecto
-     * @return {@link HBox} con el contenido visual de la tarjeta
      */
     private HBox createTrashProjectCard(JsonNode project) {
         long   projectId = project.get("id").asLong();
@@ -288,8 +280,6 @@ public class TrashController {
 
     /**
      * Restaura una tarea eliminada y recarga la lista si la operación es exitosa.
-     *
-     * @param taskId identificador de la tarea a restaurar
      */
     private void restoreTask(Long taskId) {
         Thread thread = new Thread(() -> {
@@ -317,8 +307,6 @@ public class TrashController {
 
     /**
      * Muestra confirmación y elimina permanentemente una tarea.
-     *
-     * @param taskId identificador de la tarea a eliminar permanentemente
      */
     private void permanentlyDeleteTask(long taskId) {
         if (userCancelledDelete()) return;
@@ -345,8 +333,6 @@ public class TrashController {
 
     /**
      * Restaura un proyecto eliminado y recarga la lista si la operación es exitosa.
-     *
-     * @param projectId identificador del proyecto a restaurar
      */
     private void restoreProject(long projectId) {
         Thread thread = new Thread(() -> {
@@ -373,8 +359,6 @@ public class TrashController {
 
     /**
      * Muestra confirmación y elimina permanentemente un proyecto.
-     *
-     * @param projectId identificador del proyecto a eliminar permanentemente
      */
     private void permanentlyDeleteProject(long projectId) {
         if (userCancelledDelete()) return;
@@ -446,9 +430,6 @@ public class TrashController {
 
     /**
      * Construye el botón de restaurar con icono y estilo estándar.
-     *
-     * @param action acción a ejecutar al pulsar el botón
-     * @return botón configurado
      */
     private Button buildRestoreButton(Runnable action) {
         Button btn = new Button(lm.get("trash.restore"));
@@ -465,9 +446,6 @@ public class TrashController {
 
     /**
      * Construye el botón de eliminar permanentemente con icono y estilo de peligro.
-     *
-     * @param action acción a ejecutar al pulsar el botón
-     * @return botón configurado
      */
     private Button buildDeleteButton(Runnable action) {
         Button btn = new Button(lm.get("trash.delete"));
@@ -513,7 +491,7 @@ public class TrashController {
     /**
      * Muestra el diálogo de confirmación de eliminación permanente.
      *
-     * @return {@code true} si el usuario confirma, {@code false} si cancela
+     * @return {@code true} si el usuario cancela o cierra el diálogo, {@code false} si confirma
      */
     private boolean userCancelledDelete() {
         Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
@@ -530,7 +508,6 @@ public class TrashController {
      * Traduce un código de prioridad del backend a su etiqueta localizada.
      *
      * @param priority código de prioridad (p.ej. {@code "HIGH"})
-     * @return etiqueta localizada
      */
     private String translatePriority(String priority) {
         return switch (priority) {
@@ -546,7 +523,6 @@ public class TrashController {
      * Traduce un código de categoría del backend a su etiqueta localizada.
      *
      * @param category código de categoría (p.ej. {@code "PERSONAL"})
-     * @return etiqueta localizada
      */
     private String translateCategory(String category) {
         return switch (category) {
@@ -559,9 +535,6 @@ public class TrashController {
 
     /**
      * Muestra un diálogo de información con el título y mensaje indicados.
-     *
-     * @param title   título del diálogo
-     * @param message mensaje a mostrar
      */
     private void showAlert(String title, String message) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);

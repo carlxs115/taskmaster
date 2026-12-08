@@ -508,7 +508,6 @@
     -fx-icon-color: -tm-text-sidebar;
 }
 
-/* Icono cuando el botón normal está en hover */
 .sidebar-btn:hover .sidebar-icon {
     -fx-icon-color: white;
 }
@@ -556,12 +555,12 @@
     -fx-text-fill: -tm-text-primary;
 }
 
-/* Icono de "Editar" — usa el color del texto del tema */
+/* Iconos del menú contextual — usan el color del texto del tema */
 .context-menu .menu-item .ikonli-font-icon {
     -fx-icon-color: -tm-text-primary;
 }
 
-/* Variante: icono Y texto en rojo (Eliminar proyecto/tarea) */
+/* Variante: icono en rojo (Eliminar proyecto/tarea) */
 .context-menu .menu-item.menu-item-danger .ikonli-font-icon {
     -fx-icon-color: #e74c3c;
 }
@@ -1352,7 +1351,7 @@
     -fx-icon-color: #ff0000;
 }
 
-/* ── Icono dentro del botón "Eliminar cuenta" ── */
+/* ── Icono de los botones de peligro ("Eliminar cuenta" y papelera) ── */
 .btn-danger-icon {
     -fx-icon-size: 11;
     -fx-icon-color: white;
@@ -1484,7 +1483,6 @@
    SETTINGS — iconos
    ===================================================== */
 
-/* Icono de la cabecera "Ajustes" */
 .settings-header-icon {
     -fx-icon-size: 16;
     -fx-icon-color: -tm-text-primary;
@@ -1503,7 +1501,6 @@
     -fx-padding: 0;
 }
 
-/* Iconos pequeños dentro de cada tarjeta */
 .settings-card-icon {
     -fx-icon-size: 13;
     -fx-icon-color: -tm-accent;
@@ -1612,7 +1609,6 @@
     -fx-border-color: #8e44ad;
 }
 
-/* Botón clicable mes/año en la cabecera */
 .cal-month-year-btn {
     -fx-cursor: hand;
     -fx-padding: 4 8 4 8;
@@ -1626,7 +1622,6 @@
     -fx-icon-color: -tm-text-secondary;
 }
 
-/* Popup selector de mes/año */
 .cal-month-picker-popup {
     -fx-background-color: -tm-bg-surface;
     -fx-border-color: -tm-border;

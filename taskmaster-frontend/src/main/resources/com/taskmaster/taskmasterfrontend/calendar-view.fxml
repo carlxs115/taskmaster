@@ -9,11 +9,9 @@
       fx:controller="com.taskmaster.taskmasterfrontend.controller.CalendarController"
       styleClass="main-area">
 
-    <!-- TOPBAR -->
     <HBox styleClass="area-topbar" alignment="CENTER_LEFT" spacing="12">
         <Label text="%sidebar.calendar" styleClass="area-title"/>
         <Region HBox.hgrow="ALWAYS"/>
-        <!-- Navegación mes -->
         <HBox spacing="8" alignment="CENTER">
             <Button fx:id="btnPrev" onAction="#handlePrev"
                     styleClass="cal-nav-btn" contentDisplay="GRAPHIC_ONLY">
@@ -31,7 +29,6 @@
         </HBox>
     </HBox>
 
-    <!-- GRID -->
     <ScrollPane VBox.vgrow="ALWAYS" fitToWidth="true" fitToHeight="true"
                 style="-fx-background-color: transparent; -fx-border-color: transparent;">
         <padding><Insets top="16" right="20" bottom="16" left="20"/></padding>

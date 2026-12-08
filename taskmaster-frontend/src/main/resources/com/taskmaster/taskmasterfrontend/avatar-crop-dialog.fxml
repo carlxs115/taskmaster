@@ -27,14 +27,12 @@
         <ImageView fx:id="imageView" fitWidth="256" fitHeight="256"/>
     </StackPane>
 
-    <!-- Slider de zoom -->
     <HBox spacing="10" alignment="CENTER_LEFT">
         <FontIcon iconLiteral="fas-search" styleClass="zoom-slider-icon"/>
         <Slider fx:id="zoomSlider" min="1.0" max="3.0" value="1.0"
                 HBox.hgrow="ALWAYS"/>
     </HBox>
 
-    <!-- Botones -->
     <HBox spacing="10" alignment="CENTER_RIGHT">
         <Button fx:id="cancelButton" text="%common.cancel"
                 onAction="#handleCancel" styleClass="button, btn-cancel-soft" graphicTextGap="6">

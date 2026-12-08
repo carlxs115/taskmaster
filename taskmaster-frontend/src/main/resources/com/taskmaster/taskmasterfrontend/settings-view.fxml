@@ -9,7 +9,6 @@
       HBox.hgrow="ALWAYS"
       styleClass="profile-root">
 
-    <!-- Cabecera -->
     <HBox styleClass="profile-header" alignment="CENTER_LEFT" spacing="10">
         <FontIcon iconLiteral="fas-cog" styleClass="settings-header-icon"/>
         <Label text="%settings.title" styleClass="profile-header-title"/>

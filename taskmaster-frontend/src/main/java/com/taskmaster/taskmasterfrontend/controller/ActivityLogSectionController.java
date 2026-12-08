@@ -72,11 +72,9 @@ public class ActivityLogSectionController {
     public void initialize() {
         activityTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
 
-        // Columnas de fecha y detalle: solo texto
         colDate.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().date()));
         colDetail.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().detail()));
 
-        // Columna Acción: texto con icono
         colAction.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().action()));
         colAction.setCellFactory(col -> new TableCell<>() {
             @Override
@@ -98,7 +96,6 @@ public class ActivityLogSectionController {
             }
         });
 
-        // Columna Entidad: texto con icono
         colEntity.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().entity()));
         colEntity.setCellFactory(col -> new TableCell<>() {
             @Override
@@ -135,7 +132,6 @@ public class ActivityLogSectionController {
      * Los registros se ordenan por fecha descendente.</p>
      *
      * @param entityType tipo de entidad principal (p.ej. {@code "TASK"})
-     * @param entityId   identificador de la entidad principal
      * @param extraTypes tipos adicionales para carga encadenada (opcional)
      */
     public void loadForEntity(String entityType, Long entityId, String... extraTypes) {
@@ -149,7 +145,6 @@ public class ActivityLogSectionController {
                 rows.addAll(fetchProjectTaskRows(apiService, entityId));
             }
 
-            // Ordenamos todos los registros por fecha descendente
             rows.sort((a, b) -> b.rawDate().compareTo(a.rawDate()));
             activityTable.setItems(FXCollections.observableArrayList(rows));
 
@@ -161,26 +156,19 @@ public class ActivityLogSectionController {
 
     /**
      * Sobrecarga de {@link #loadForEntity(String, Long, String...)} sin tipos adicionales.
-     *
-     * @param entityType tipo de entidad
-     * @param entityId   identificador de la entidad
      */
     public void loadForEntity(String entityType, Long entityId) {
         loadForEntity(entityType, entityId, new String[0]);
     }
 
     // -------------------------------------------------------------------------
-    // Métodos privados de carga — versión optimizada (batch)
+    // Métodos privados de carga
     // -------------------------------------------------------------------------
 
     /**
      * Carga los logs de todas las subtareas de una tarea en dos llamadas HTTP:
      * una para obtener los IDs de subtareas y otra batch para sus logs.
-     * Reemplaza el bucle N+1 anterior (una llamada por subtarea).
      *
-     * @param apiService servicio HTTP
-     * @param taskId     identificador de la tarea padre
-     * @return lista de filas de actividad de las subtareas
      * @throws Exception si se produce un error de red o parseo
      */
     private List<ActivityRow> fetchSubtaskRows(ApiService apiService, Long taskId)
@@ -196,13 +184,12 @@ public class ActivityLogSectionController {
             subtaskIds.add(sub.path("id").asLong());
         }
 
-        // Una sola llamada batch en lugar de N llamadas individuales
         return fetchRowsBatch(apiService, "SUBTASK", subtaskIds);
     }
 
     /**
      * Carga los logs de todas las tareas de un proyecto y sus subtareas
-     * usando exactamente 4 llamadas HTTP, independientemente del tamaño del proyecto:
+     * usando como máximo 4 llamadas HTTP, independientemente del tamaño del proyecto:
      * <ol>
      *   <li>GET /api/tasks/project/{id}/all → IDs de tareas raíz</li>
      *   <li>GET /api/activity-log/entities?entityType=TASK&entityIds=... → logs de tareas (batch)</li>
@@ -210,9 +197,6 @@ public class ActivityLogSectionController {
      *   <li>GET /api/activity-log/entities?entityType=SUBTASK&entityIds=... → logs de subtareas (batch)</li>
      * </ol>
      *
-     * @param apiService servicio HTTP
-     * @param projectId  identificador del proyecto
-     * @return lista de filas de actividad de tareas y subtareas
      * @throws Exception si se produce un error de red o parseo
      */
     private List<ActivityRow> fetchProjectTaskRows(ApiService apiService, Long projectId)
@@ -258,10 +242,6 @@ public class ActivityLogSectionController {
      * la respuesta en una lista de {@link ActivityRow}.
      * Devuelve lista vacía si {@code entityIds} está vacía o la llamada falla.
      *
-     * @param apiService servicio HTTP del cliente
-     * @param entityType tipo de entidad a consultar
-     * @param entityIds  lista de identificadores de las entidades
-     * @return lista de filas de actividad, o lista vacía si la llamada falla
      * @throws Exception si se produce un error al parsear la respuesta JSON
      */
     private List<ActivityRow> fetchRowsBatch(ApiService apiService,
@@ -303,11 +283,8 @@ public class ActivityLogSectionController {
 
     /**
      * Consulta la API para una única entidad y convierte la respuesta en una lista de {@link ActivityRow}.
-     * Se mantiene para el caso {@code entityType} sin extra (una sola entidad: tarea, subtarea o proyecto).
+     * Se usa para la entidad principal (tarea, subtarea o proyecto).
      *
-     * @param apiService servicio HTTP del cliente
-     * @param entityType tipo de entidad a consultar
-     * @param entityId   identificador de la entidad
      * @return lista de filas de actividad, o lista vacía si la llamada falla
      * @throws Exception si se produce un error al parsear la respuesta JSON
      */
@@ -348,11 +325,7 @@ public class ActivityLogSectionController {
      * Construye el texto de detalle de un registro a partir de los valores
      * anterior y posterior al cambio.
      *
-     * @param actionType tipo de acción realizada
-     * @param oldVal     valor anterior al cambio
-     * @param newVal     valor posterior al cambio
      * @param entityName nombre de la entidad, usado como fallback
-     * @return cadena descriptiva del cambio realizado
      */
     private String buildDetail(String actionType, String oldVal, String newVal, String entityName) {
         if (!oldVal.isBlank() && !newVal.isBlank()) {
@@ -495,7 +468,6 @@ public class ActivityLogSectionController {
      * @param date       fecha formateada para mostrar
      * @param action     etiqueta localizada de la acción realizada
      * @param entity     tipo e identificador de la entidad afectada
-     * @param detail     descripción del cambio realizado
      * @param rawDate    fecha en formato ISO, usada para ordenación
      * @param actionType código original de la acción, usado para mapear iconos
      * @param entityType código original del tipo de entidad, usado para mapear iconos

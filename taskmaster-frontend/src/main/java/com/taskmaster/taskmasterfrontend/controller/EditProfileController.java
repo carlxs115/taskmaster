@@ -47,8 +47,6 @@ public class EditProfileController {
 
     /**
      * Registra el callback que se ejecutará tras actualizar el perfil correctamente.
-     *
-     * @param callback acción a ejecutar al completar la actualización
      */
     public void setOnProfileUpdated(Runnable callback) {
         this.onProfileUpdated = callback;
@@ -116,7 +114,6 @@ public class EditProfileController {
             return;
         }
 
-        // Validación edad mínima 14 años
         if (birthDate.isAfter(LocalDate.now().minusYears(14))) {
             showError(lm.get("edit.profile.error.age"));
             return;
@@ -181,8 +178,6 @@ public class EditProfileController {
 
     /**
      * Muestra un mensaje de error en la etiqueta de error del formulario.
-     *
-     * @param msg Mensaje de error a mostrar.
      */
     private void showError(String msg) {
         errorLabel.setText(msg);
@@ -198,9 +193,6 @@ public class EditProfileController {
         errorLabel.setManaged(false);
     }
 
-    /**
-     * Cierra el diálogo actual.
-     */
     private void closeDialog() {
         ((Stage) usernameField.getScene().getWindow()).close();
     }

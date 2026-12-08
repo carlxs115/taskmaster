@@ -67,7 +67,6 @@ public class AvatarView extends StackPane {
         this.imageView.setFitWidth(size);
         this.imageView.setFitHeight(size);
         this.imageView.setPreserveRatio(true);
-        // El clip hace que la imagen aparezca recortada en forma circular
         this.imageView.setClip(new Circle(size / 2, size / 2, size / 2));
         this.imageView.setVisible(false);
 
@@ -97,15 +96,12 @@ public class AvatarView extends StackPane {
      * forma parte de la petición: solo sirve para no pedir nada sin sesión y para
      * el nombre del hilo y el log.</p>
      *
-     * @param userId    identificador del usuario autenticado
      * @param username  nombre de usuario, usado para el fallback de iniciales
-     * @param hasAvatar {@code true} si el usuario tiene una foto subida
      */
     private void loadForUser(Long userId, String username, boolean hasAvatar) {
         // Pintamos el fallback de inmediato para tener algo visible mientras carga
         renderFallback(username);
 
-        // Si no tiene avatar o no hay userId no hacemos la petición HTTP
         if (!hasAvatar || userId == null) return;
 
         // Descargamos la imagen en un hilo secundario para no bloquear la UI.
@@ -129,7 +125,7 @@ public class AvatarView extends StackPane {
                 // Si falla la descarga nos quedamos con el fallback ya pintado
                 log.warn("No se pudo cargar el avatar del usuario {}: {}", userId, e.getMessage());
             }
-        }, "avatar-loader-" + userId); // nombre descriptivo para el hilo
+        }, "avatar-loader-" + userId);
 
         // Marcamos como daemon para que no impida el cierre de la app
         avatarThread.setDaemon(true);
@@ -144,15 +140,9 @@ public class AvatarView extends StackPane {
         loadForCurrentUser();
     }
 
-    // -------------------------------------------------------------------------
-    // Métodos privados
-    // -------------------------------------------------------------------------
-
     /**
      * Muestra el fallback de iniciales: calcula las iniciales del username,
      * asigna un color determinista de la paleta y oculta el {@link ImageView}.
-     *
-     * @param username nombre de usuario del que se extraen las iniciales
      */
     private void renderFallback(String username) {
         if (username == null || username.isBlank()) username = "?";
@@ -165,7 +155,6 @@ public class AvatarView extends StackPane {
         initialsLabel.setText(initials);
         background.setFill(Color.web(colorFor(username)));
 
-        // Ocultamos la imagen y mostramos el fallback
         imageView.setImage(null);
         imageView.setVisible(false);
         initialsLabel.setVisible(true);
@@ -175,8 +164,6 @@ public class AvatarView extends StackPane {
     /**
      * Devuelve un color de la paleta de forma determinista a partir del username.
      * El mismo nombre produce siempre el mismo color porque se basa en el hashCode.
-     *
-     * @param username nombre de usuario
      * @return color en formato hex seleccionado de {@link #PALETTE}
      */
     private static String colorFor(String username) {

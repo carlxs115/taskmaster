@@ -144,18 +144,15 @@ public class SettingsController {
         loadSettings();
         loadBackupStatus();
 
-        // Preseleccionamos el idioma activo
         if (lm.isSpanish()) langEs.setSelected(true);
         else langEn.setSelected(true);
 
-        // Preseleccionamos el formato de hora activo
         switch (TimeFormatManager.getInstance().getCurrentFormat()) {
             case H24 -> time24h.setSelected(true);
             case H12 -> time12h.setSelected(true);
             default -> timeSystem.setSelected(true);
         }
 
-        // Ocultamos las etiquetas de estado al cambiar de idioma
         lm.bundleProperty().addListener((obs, oldBundle, newBundle) -> {
             languageStatusLabel.setVisible(false);
             retentionStatusLabel.setVisible(false);
@@ -166,7 +163,6 @@ public class SettingsController {
             importStatusLabel.setVisible(false);
         });
 
-        // Combo de formato de fecha
         for (DateFormatManager.DateFormat fmt : DateFormatManager.DateFormat.values()) {
             dateFormatCombo.getItems().add(DateFormatManager.getLabel(fmt));
         }
@@ -182,7 +178,7 @@ public class SettingsController {
 
     /**
      * Construye las tarjetas de selección de tema en el {@link FlowPane}.
-     * Cada tarjeta muestra el nombre y dos círculos de color (acento y fondo),
+     * Cada tarjeta muestra el nombre y dos círculos de color (acento y acento secundario),
      * o corazones en el caso del tema Luz. La tarjeta activa aparece resaltada.
      */
     private void buildThemeSelector() {
@@ -206,7 +202,6 @@ public class SettingsController {
             card.setUserData(theme);
             card.setCursor(Cursor.HAND);
 
-            // Preview con círculos de color o corazones para el tema Luz
             HBox dots = new HBox(4);
             dots.setAlignment(Pos.CENTER);
             String[] dotColors = { accent, accentLight };
@@ -240,8 +235,6 @@ public class SettingsController {
      *
      * @param bg       color de fondo en hex
      * @param accent   color de acento en hex
-     * @param selected {@code true} si es el tema activo
-     * @return cadena de estilo CSS
      */
     private String buildCardStyle(String bg, String accent, boolean selected) {
         String border = selected ? accent : "#e0e0e0";
@@ -275,14 +268,10 @@ public class SettingsController {
     /**
      * Aplica el tema seleccionado, actualiza los estilos de todas las tarjetas
      * y guarda el tema en el backend en un hilo secundario.
-     *
-     * @param theme        tema seleccionado
-     * @param selectedCard tarjeta pulsada
      */
     private void handleThemeSelected(ThemeManager.Theme theme, VBox selectedCard) {
         ThemeManager.getInstance().applyTheme(theme);
 
-        // Actualizamos el estilo de todas las tarjetas
         for (var node : themesContainer.getChildren()) {
             if (node instanceof VBox card) {
                 ThemeManager.Theme cardTheme = (ThemeManager.Theme) card.getUserData();
@@ -306,7 +295,7 @@ public class SettingsController {
 
     /**
      * Obtiene los ajustes del usuario desde el backend y preselecciona
-     * los días de retención y el tema guardado.
+     * los días de retención; después reconstruye el selector de temas.
      */
     private void loadSettings() {
         Thread t = new Thread(() -> {
@@ -338,8 +327,6 @@ public class SettingsController {
 
     /**
      * Guarda el tema seleccionado en el backend en un hilo secundario.
-     *
-     * @param theme tema a guardar
      */
     private void saveThemeAsync(ThemeManager.Theme theme) {
         Thread thread = new Thread(() -> {
@@ -482,7 +469,6 @@ public class SettingsController {
     /**
      * Muestra un mensaje de estado en la etiqueta indicada.
      *
-     * @param label   etiqueta de estado
      * @param text    texto ya traducido
      * @param success {@code true} para el color de éxito, {@code false} para el de error
      */
@@ -598,9 +584,6 @@ public class SettingsController {
 
     /**
      * Envía la copia al backend en un hilo secundario y gestiona la respuesta.
-     *
-     * @param password contraseña confirmada por el usuario
-     * @param file     copia elegida
      */
     private void restoreBackupAsync(String password, File file) {
         restoreBackupButton.setDisable(true);
@@ -905,7 +888,6 @@ public class SettingsController {
      */
     @FXML
     private void handleSaveLanguage() {
-        // Locale.of() es la forma correcta en Java 19+
         Locale locale = langEs.isSelected() ? Locale.of("es") : Locale.ENGLISH;
         lm.setLocale(locale);
         lm.saveLocalePreference(locale);

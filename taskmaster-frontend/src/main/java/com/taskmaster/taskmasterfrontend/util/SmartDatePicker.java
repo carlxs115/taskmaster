@@ -98,7 +98,6 @@ public class SmartDatePicker extends HBox {
             }
         });
 
-        // Validar al perder el foco
         textField.focusedProperty().addListener((obs, wasFocused, isFocused) -> {
             if (!isFocused) validateAndStyle();
         });
@@ -106,13 +105,11 @@ public class SmartDatePicker extends HBox {
 
     private UnaryOperator<TextFormatter.Change> buildMaskFilter() {
         return change -> {
-            // Construir dígitos del nuevo texto propuesto
             String raw = change.getControlNewText().replaceAll("[^0-9]", "");
             if (raw.length() > 8) raw = raw.substring(0, 8);
 
             String formatted = applyMask(raw);
 
-            // Reemplazar todo el contenido con el texto reformateado
             change.setRange(0, change.getControlText().length());
             change.setText(formatted);
             change.setCaretPosition(formatted.length());
@@ -286,14 +283,12 @@ public class SmartDatePicker extends HBox {
         int col = startCol;
         int row = 0;
 
-        // Relleno del mes anterior
         YearMonth prevMonth = displayedMonth.minusMonths(1);
         int prevLen = prevMonth.lengthOfMonth();
         for (int i = 0; i < startCol; i++) {
             calGrid.add(otherMonthLabel(prevLen - startCol + 1 + i), i, 0);
         }
 
-        // Días del mes actual
         for (int day = 1; day <= displayedMonth.lengthOfMonth(); day++) {
             LocalDate date = displayedMonth.atDay(day);
             Button btn = dayButton(day, date.equals(today), date.equals(selected));
@@ -303,7 +298,6 @@ public class SmartDatePicker extends HBox {
             if (col == 7) { col = 0; row++; }
         }
 
-        // Relleno del mes siguiente
         int nextDay = 1;
         while (col > 0 && col < 7) {
             calGrid.add(otherMonthLabel(nextDay++), col++, row);
@@ -311,7 +305,7 @@ public class SmartDatePicker extends HBox {
     }
 
     private void syncHeaderCombos() {
-        // Actualizar combos sin disparar sus listeners
+        // Sincronizar los combos con el mes mostrado
         monthCombo.getSelectionModel().select(displayedMonth.getMonthValue() - 1);
         int yearIdx = yearCombo.getItems().indexOf(displayedMonth.getYear());
         if (yearIdx >= 0) yearCombo.getSelectionModel().select(yearIdx);

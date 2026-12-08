@@ -61,14 +61,12 @@ public class AvatarCropController {
      */
     @FXML
     public void initialize() {
-        // Máscara circular visual sobre el contenedor
         Circle clip = new Circle(OUTPUT_SIZE / 2.0, OUTPUT_SIZE / 2.0, OUTPUT_SIZE / 2.0);
         cropContainer.setClip(clip);
 
         // Slider de zoom: cambia el tamaño del viewport (menor viewport = más zoom)
         zoomSlider.valueProperty().addListener((obs, oldV, newV) -> updateZoom(newV.doubleValue()));
 
-        // Arrastre para reposicionar el viewport
         imageView.setOnMousePressed(e -> {
             dragAnchorX = e.getSceneX();
             dragAnchorY = e.getSceneY();
@@ -89,8 +87,6 @@ public class AvatarCropController {
      * Establece la imagen a recortar e inicializa el viewport centrado
      * sobre el cuadrado central de la imagen.
      * Debe llamarse antes de mostrar el diálogo.
-     *
-     * @param image Imagen fuente a recortar.
      */
     public void setImage(Image image) {
         this.sourceImage = image;
@@ -116,7 +112,6 @@ public class AvatarCropController {
         double minSide = Math.min(sourceImage.getWidth(), sourceImage.getHeight());
         double newSize = minSide / zoom;
 
-        // Centramos el zoom manteniendo el punto central del viewport actual
         double centerX = vpX + vpSize / 2.0;
         double centerY = vpY + vpSize / 2.0;
         setViewport(centerX - newSize / 2.0, centerY - newSize / 2.0, newSize);
@@ -162,9 +157,6 @@ public class AvatarCropController {
         close();
     }
 
-    /**
-     * Cierra el diálogo de recorte.
-     */
     private void close() {
         ((Stage) cancelButton.getScene().getWindow()).close();
     }
@@ -182,7 +174,6 @@ public class AvatarCropController {
      * Renderiza el contenedor de recorte con la máscara circular aplicada
      * a un PNG de {@value #OUTPUT_SIZE}x{@value #OUTPUT_SIZE} píxeles.
      *
-     * @return Array de bytes con la imagen renderizada en formato PNG.
      * @throws Exception Si se produce un error durante el renderizado o la codificación.
      */
     private byte[] renderToPng() throws Exception {

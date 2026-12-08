@@ -82,7 +82,6 @@ public class ApiService {
      *
      * @param endpoint ruta del endpoint (p.ej. {@code "/api/auth/login"})
      * @param body     objeto Java que se serializará a JSON como cuerpo
-     * @return respuesta HTTP del servidor
      * @throws Exception si se produce un error de red o de serialización
      */
     public HttpResponse<String> post(String endpoint, Object body) throws Exception {
@@ -104,9 +103,6 @@ public class ApiService {
     /**
      * Envía una petición POST con autenticación y cuerpo JSON.
      *
-     * @param endpoint ruta del endpoint
-     * @param body     objeto Java que se serializará a JSON como cuerpo
-     * @return respuesta HTTP del servidor
      * @throws Exception si se produce un error de red o de serialización
      */
     public HttpResponse<String> postWithAuth(String endpoint, Object body) throws Exception {
@@ -127,7 +123,6 @@ public class ApiService {
      * Los parámetros se pasan directamente en la URL como query params.
      *
      * @param endpoint ruta del endpoint con los parámetros ya codificados
-     * @return respuesta HTTP del servidor
      * @throws Exception si se produce un error de red
      */
     public HttpResponse<String> postWithAuthNoBody(String endpoint) throws Exception {
@@ -144,8 +139,6 @@ public class ApiService {
     /**
      * Envía una petición GET con autenticación.
      *
-     * @param endpoint ruta del endpoint
-     * @return respuesta HTTP del servidor
      * @throws Exception si se produce un error de red
      */
     public HttpResponse<String> get(String endpoint) throws Exception {
@@ -161,9 +154,6 @@ public class ApiService {
     /**
      * Envía una petición PUT con autenticación y cuerpo JSON.
      *
-     * @param endpoint ruta del endpoint
-     * @param body     objeto Java que se serializará a JSON como cuerpo
-     * @return respuesta HTTP del servidor
      * @throws Exception si se produce un error de red o de serialización
      */
     public HttpResponse<String> put(String endpoint, Object body) throws Exception {
@@ -184,7 +174,6 @@ public class ApiService {
      * Los parámetros se pasan directamente en la URL como query params.
      *
      * @param endpoint ruta del endpoint con los parámetros ya codificados
-     * @return respuesta HTTP del servidor
      * @throws Exception si se produce un error de red
      */
     public HttpResponse<String> putNoBody(String endpoint) throws Exception {
@@ -208,9 +197,7 @@ public class ApiService {
      *   <li>cualquier otro objeto - se serializa a JSON con Jackson</li>
      * </ul>
      *
-     * @param endpoint ruta del endpoint
      * @param body     objeto a serializar, cadena JSON ya preparada, o {@code null}
-     * @return respuesta HTTP del servidor
      * @throws Exception si se produce un error de red o de serialización
      */
     public HttpResponse<String> patch(String endpoint, Object body) throws Exception {
@@ -236,8 +223,6 @@ public class ApiService {
     /**
      * Envía una petición DELETE con autenticación.
      *
-     * @param endpoint ruta del endpoint
-     * @return respuesta HTTP del servidor
      * @throws Exception si se produce un error de red
      */
     public HttpResponse<String> delete(String endpoint) throws Exception {
@@ -254,7 +239,6 @@ public class ApiService {
      * Envía una petición GET con autenticación y devuelve el cuerpo como array de bytes.
      * Útil para descargar recursos binarios como imágenes de avatar.
      *
-     * @param endpoint ruta del endpoint
      * @return array de bytes con el contenido de la respuesta,
      *         o {@code null} si el servidor responde con 404
      * @throws Exception si el servidor responde con un código de error distinto de 404,
@@ -286,7 +270,6 @@ public class ApiService {
      * temporal junto al destino y solo se mueve a él si la descarga termina
      * bien, de modo que nunca queda un fichero a medias.
      *
-     * @param endpoint ruta del endpoint
      * @param target   fichero de destino (se sobrescribe si existe)
      * @throws Exception si el servidor responde con un código distinto de 200
      *                   o si se produce un error de red o de escritura
@@ -322,10 +305,7 @@ public class ApiService {
      * Envía una petición POST con autenticación y el contenido de un fichero
      * como cuerpo en bruto (sin multipart).
      *
-     * @param endpoint    ruta del endpoint
-     * @param file        fichero cuyo contenido se envía como cuerpo
      * @param contentType tipo MIME del cuerpo (p.ej. {@code "application/zip"})
-     * @return respuesta HTTP del servidor
      * @throws Exception si se produce un error de red o de lectura del fichero
      */
     public HttpResponse<String> postFile(String endpoint, Path file, String contentType) throws Exception {
@@ -344,19 +324,15 @@ public class ApiService {
      * {@code multipart/form-data}, construyendo el límite y las cabeceras
      * de la parte manualmente.
      *
-     * @param endpoint    ruta del endpoint
      * @param fieldName   nombre del campo del formulario (p.ej. {@code "file"})
      * @param filename    nombre del archivo anunciado al servidor
      * @param contentType tipo MIME del archivo (p.ej. {@code "image/png"})
-     * @param fileBytes   contenido binario del archivo
-     * @return respuesta HTTP del servidor
      * @throws Exception si se produce un error de red o de escritura del cuerpo
      */
     public HttpResponse<String> postMultipart(String endpoint, String fieldName,
                                               String filename, String contentType,
                                               byte[] fileBytes) throws Exception {
 
-        // Generamos un boundary único para esta petición
         String boundary = "----TaskMasterBoundary" + System.currentTimeMillis();
         String CRLF = "\r\n";
 
@@ -389,10 +365,6 @@ public class ApiService {
     /**
      * Deserializa el cuerpo JSON de una respuesta HTTP a un objeto Java.
      *
-     * @param response respuesta HTTP cuyo cuerpo se deserializará
-     * @param clazz    clase destino de la deserialización
-     * @param <T>      tipo del objeto resultante
-     * @return objeto Java deserializado
      * @throws Exception si el JSON no puede deserializarse a la clase indicada
      */
     public <T> T parseResponse(HttpResponse<String> response, Class<T> clazz) throws Exception {

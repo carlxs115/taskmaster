@@ -6,7 +6,6 @@
 <VBox xmlns:fx="http://javafx.com/fxml"
       fx:controller="com.taskmaster.taskmasterfrontend.controller.ProfileController" styleClass="profile-root">
 
-    <!-- Cabecera -->
     <HBox styleClass="profile-header" alignment="CENTER_LEFT" spacing="10">
         <Label text="%profile.title" styleClass="profile-header-title"/>
         <Region HBox.hgrow="ALWAYS"/>

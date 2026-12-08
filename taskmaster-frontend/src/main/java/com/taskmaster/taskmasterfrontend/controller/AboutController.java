@@ -44,7 +44,6 @@ public class AboutController {
         descriptionLabel.setText(lm.get("about.description"));
         copyrightLabel.setText("© " + Year.now().getValue() + " Carlos Riera · TaskMaster TFG DAM");
 
-        // Adaptamos el color de los textos secundarios al tema activo
         boolean dark = ThemeManager.getInstance().isDark();
         String mutedColor = dark ? "#6b6b8a" : "#aaaaaa";
         versionLabel.setStyle("-fx-text-fill: " + mutedColor + ";");
@@ -67,22 +66,14 @@ public class AboutController {
         showInfoDialog(lm.get("about.btn.privacy"), lm.get("about.privacy.content"));
     }
 
-    // -------------------------------------------------------------------------
-    // Diálogos modales
-    // -------------------------------------------------------------------------
-
     /**
      * Muestra un diálogo modal genérico con un título y un cuerpo de texto.
-     *
-     * @param title título del diálogo
-     * @param body  contenido de texto que se mostrará en el área de texto
      */
     private void showInfoDialog(String title, String body) {
         Stage dialog = buildDialogStage(title, 520, 440);
 
         HBox header = buildDialogHeader(title);
 
-        // Área de texto de solo lectura con scroll automático
         TextArea textArea = new TextArea(body);
         textArea.setEditable(false);
         textArea.setWrapText(true);
@@ -101,9 +92,6 @@ public class AboutController {
 
     /**
      * Construye la cabecera estándar de un diálogo con el título indicado.
-     *
-     * @param title título a mostrar en la cabecera
-     * @return {@link HBox} con la cabecera configurada
      */
     private HBox buildDialogHeader(String title) {
         HBox header = new HBox();
@@ -121,7 +109,6 @@ public class AboutController {
      * Construye el pie de diálogo estándar con el botón Cerrar.
      *
      * @param dialog diálogo que se cerrará al pulsar el botón
-     * @return {@link HBox} con el pie configurado
      */
     private HBox buildDialogFooter(Stage dialog) {
         Button closeBtn = new Button(lm.get("common.close"));
@@ -136,12 +123,7 @@ public class AboutController {
     }
 
     /**
-     * Construye y configura un {@link Stage} modal con las dimensiones indicadas.
-     *
-     * @param title título de la ventana del diálogo
-     * @param w     anchura en píxeles
-     * @param h     altura en píxeles
-     * @return {@link Stage} configurado listo para recibir su escena
+     * Construye y configura un {@link Stage} modal no redimensionable.
      */
     private Stage buildDialogStage(String title, double w, double h) {
         Stage dialog = new Stage();
@@ -157,8 +139,6 @@ public class AboutController {
      * Aplica la escena al diálogo, hereda los estilos CSS activos
      * del scene principal y muestra el diálogo de forma bloqueante.
      *
-     * @param dialog diálogo al que aplicar la escena
-     * @param root   contenido raíz a mostrar
      * @param w      anchura de la escena en píxeles
      * @param h      altura de la escena en píxeles
      */

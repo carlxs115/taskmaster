@@ -78,8 +78,6 @@ public class ProjectDetailController {
     /**
      * Carga los datos del proyecto en la vista e inicializa el historial
      * de actividad del proyecto y sus tareas.
-     *
-     * @param project nodo JSON con los datos del proyecto
      */
     public void initData(JsonNode project) {
         this.projectData = project;
@@ -107,8 +105,6 @@ public class ProjectDetailController {
 
     /**
      * Registra el callback que se ejecutará al cerrar la vista de detalle.
-     *
-     * @param callback acción a ejecutar al cerrar
      */
     public void setOnClose(Runnable callback) {
         this.onClose = callback;
@@ -116,8 +112,6 @@ public class ProjectDetailController {
 
     /**
      * Registra el callback que se ejecutará tras actualizar el proyecto.
-     *
-     * @param callback acción a ejecutar al completar la actualización
      */
     public void setOnProjectUpdated(Runnable callback) {
         this.onProjectUpdated = callback;
@@ -199,8 +193,6 @@ public class ProjectDetailController {
 
     /**
      * Obtiene las tareas del proyecto desde el backend y las renderiza.
-     *
-     * @param projectId identificador del proyecto
      */
     private void loadTasks(Long projectId) {
         Thread t = new Thread(() -> {
@@ -287,9 +279,6 @@ public class ProjectDetailController {
     /**
      * Construye la fila visual de una tarea con checkbox, título, badges
      * y menú de acciones.
-     *
-     * @param task nodo JSON con los datos de la tarea
-     * @return {@link HBox} con el contenido visual de la fila
      */
     private HBox createTaskRow(JsonNode task) {
         String status = task.has("status")   ? task.get("status").asText() : "TODO";
@@ -355,7 +344,6 @@ public class ProjectDetailController {
         row.setAlignment(Pos.CENTER_LEFT);
         row.setStyle("-fx-padding: 8 0 8 0;");
 
-        // Badge de tarea vencida
         if (task.has("dueDate") && !task.get("dueDate").isNull() && !isDone) {
             try {
                 LocalDate due = LocalDate.parse(task.get("dueDate").asText().substring(0, 10));
@@ -393,8 +381,6 @@ public class ProjectDetailController {
     /**
      * Abre la vista de detalle de una tarea delegando en el callback del padre,
      * o abriendo un diálogo modal como fallback.
-     *
-     * @param task   nodo JSON con los datos de la tarea
      */
     private void openTaskDetail(JsonNode task) {
         if (onOpenTaskDetail != null) {
@@ -402,7 +388,6 @@ public class ProjectDetailController {
             return;
         }
 
-        // Fallback: diálogo modal
         try {
             FXMLLoader loader = new FXMLLoader(
                     getClass().getResource("/com/taskmaster/taskmasterfrontend/task-detail-view.fxml"),
@@ -423,8 +408,6 @@ public class ProjectDetailController {
 
     /**
      * Abre el diálogo de edición de una tarea del proyecto.
-     *
-     * @param task   nodo JSON con los datos actuales
      */
     private void openEditTask(JsonNode task) {
         try {
@@ -449,8 +432,6 @@ public class ProjectDetailController {
     /**
      * Muestra un diálogo de confirmación y, si el usuario acepta, elimina
      * la tarea del backend y recarga la lista y el historial.
-     *
-     * @param taskId Identificador de la tarea a eliminar.
      */
     private void deleteTask(Long taskId) {
         Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
@@ -480,8 +461,6 @@ public class ProjectDetailController {
     /**
      * Duplica la tarea en el backend, con sus subtareas activas, y recarga la lista
      * y el historial. No pide confirmación porque no es una acción destructiva.
-     *
-     * @param taskId Identificador de la tarea a duplicar.
      */
     private void duplicateTask(Long taskId) {
         final String suffix = lm.get("task.duplicate.suffix");
@@ -596,9 +575,6 @@ public class ProjectDetailController {
     /**
      * Crea un diálogo modal con el contenido indicado, aplica el tema activo
      * y lo muestra de forma bloqueante.
-     *
-     * @param root  Contenido raíz a mostrar en el diálogo.
-     * @param title Título de la ventana del diálogo.
      */
     private void showAsDialog(VBox root, String title) {
         Stage dialog = new Stage();
@@ -614,9 +590,6 @@ public class ProjectDetailController {
 
     /**
      * Muestra un diálogo de información con el título y mensaje indicados.
-     *
-     * @param title   Título del diálogo.
-     * @param message Mensaje a mostrar.
      */
     private void showAlert(String title, String message) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);

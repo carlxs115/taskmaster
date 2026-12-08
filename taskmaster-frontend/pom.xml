@@ -29,7 +29,6 @@
             <version>21.0.6</version>
         </dependency>
 
-        <!-- JavaFX Swing -->
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-swing</artifactId>
@@ -71,7 +70,6 @@
             <version>${jackson.version}</version>
         </dependency>
 
-        <!-- Tests -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter-api</artifactId>
@@ -85,14 +83,12 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- Ikonli core para JavaFX -->
         <dependency>
             <groupId>org.kordamp.ikonli</groupId>
             <artifactId>ikonli-javafx</artifactId>
             <version>12.3.1</version>
         </dependency>
 
-        <!-- Pack FontAwesome 5 -->
         <dependency>
             <groupId>org.kordamp.ikonli</groupId>
             <artifactId>ikonli-fontawesome5-pack</artifactId>

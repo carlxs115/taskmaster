@@ -91,7 +91,6 @@ public class DueSummaryController {
     /**
      * Construye la fila de una tarea: título y proyecto (o categoría) a la izquierda y fecha límite a la derecha.
      *
-     * @param task    nodo JSON de la tarea
      * @param overdue {@code true} si la fecha va en el color de urgencia
      * @return fila pulsable
      */

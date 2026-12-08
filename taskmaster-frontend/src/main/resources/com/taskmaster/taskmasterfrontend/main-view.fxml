@@ -112,7 +112,6 @@
             <!-- ===== ÁREA PRINCIPAL ===== -->
             <VBox fx:id="mainArea" HBox.hgrow="ALWAYS" styleClass="main-area">
 
-                <!-- TOPBAR DEL ÁREA -->
                 <HBox fx:id="areaTopBar" styleClass="area-topbar"
                       alignment="CENTER_LEFT" spacing="12">
                     <Label fx:id="areaTitle" text="%sidebar.home" styleClass="area-title"/>
@@ -141,7 +140,6 @@
                     </Button>
                 </HBox>
 
-                <!-- FILTROS -->
                 <HBox fx:id="taskFiltersBar" styleClass="filters-bar"
                       spacing="8" alignment="CENTER_LEFT" managed="false" visible="false">
                     <Label fx:id="filterLabel" text="%filter.label" styleClass="filter-label"/>
