@@ -59,11 +59,7 @@ public class UserService {
      *   <li>Persiste el usuario con su configuración en cascada</li>
      * </ol>
      *
-     * @param username  nombre de usuario elegido
-     * @param email     correo electrónico
      * @param password  contraseña en texto plano (se cifrará antes de persistir)
-     * @param birthDate fecha de nacimiento
-     * @return usuario creado y persistido
      * @throws BusinessException si el username o el email ya están en uso
      */
     @Transactional
@@ -78,7 +74,6 @@ public class UserService {
             throw new BusinessException("El email ya está registrado");
         }
 
-        // Creamos la configuración por defecto. Se vinculará al usuario justo después.
         UserSettings settings = UserSettings.builder().build();
 
         User user = User.builder()
@@ -99,8 +94,6 @@ public class UserService {
     /**
      * Busca un usuario por su nombre de usuario.
      *
-     * @param username nombre de usuario a buscar
-     * @return usuario encontrado
      * @throws ResourceNotFoundException si no existe ningún usuario con ese nombre
      */
     public User findByUsername(String username) {
@@ -113,8 +106,6 @@ public class UserService {
     /**
      * Busca un usuario por su identificador numérico.
      *
-     * @param id identificador del usuario
-     * @return usuario encontrado
      * @throws ResourceNotFoundException si no existe ningún usuario con ese identificador
      */
     public User findById(Long id) {
@@ -130,11 +121,6 @@ public class UserService {
      * Actualiza el perfil del usuario (username, email y fecha de nacimiento).
      * Valida que el nuevo username y email no estén en uso por otro usuario distinto.
      *
-     * @param userId    identificador del usuario
-     * @param username  nuevo nombre de usuario
-     * @param email     nuevo correo electrónico
-     * @param birthDate nueva fecha de nacimiento
-     * @return usuario actualizado
      * @throws BusinessException si el username o el email ya están en uso por otro usuario
      */
     @Transactional
@@ -156,7 +142,6 @@ public class UserService {
 
         User saved = userRepository.save(user);
 
-        // Registramos la actualización en el historial de actividad
         activityLogService.log(userId, ActionType.PROFILE_UPDATED);
 
         return saved;
@@ -179,7 +164,6 @@ public class UserService {
      * {@code deviationHours} es registradas − estimadas y {@code deviationPercent} su
      * porcentaje sobre lo estimado (entero, half-up), {@code null} si no hay horas estimadas.</p>
      *
-     * @param userId identificador del usuario
      * @return objeto con totales de tareas por estado, tasa de completado y desviación de la estimación
      */
     public UserStatsResponse getStats(Long userId) {
@@ -235,7 +219,6 @@ public class UserService {
     /**
      * Cambia la contraseña del usuario tras verificar la contraseña actual.
      *
-     * @param userId          identificador del usuario
      * @param currentPassword contraseña actual en texto plano para verificación
      * @param newPassword     nueva contraseña en texto plano (se cifrará con BCrypt)
      * @throws BusinessException si la contraseña actual no es correcta
@@ -250,7 +233,6 @@ public class UserService {
             throw new BusinessException("La contraseña actual no es correcta");
         }
 
-        // Ciframos la nueva contraseña antes de persistirla
         user.setPassword(passwordEncoder.encode(newPassword));
         userRepository.save(user);
 
@@ -266,7 +248,6 @@ public class UserService {
      * Los worklogs y logs de actividad se eliminan manualmente antes porque no están
      * en la cascada directa del usuario.</p>
      *
-     * @param userId   identificador del usuario
      * @param password contraseña actual para confirmar la operación
      * @throws BusinessException si la contraseña de confirmación no es correcta
      */
@@ -279,8 +260,8 @@ public class UserService {
             throw new BusinessException("La contraseña no es correcta");
         }
 
-        // Eliminamos worklogs y activity logs manualmente porque están vinculados
-        // a las tareas del usuario, no directamente al usuario (no entran en la cascada)
+        // Eliminamos worklogs y activity logs manualmente porque no están en la cascada
+        // directa del usuario
         workLogRepository.deleteByTaskUserId(userId);
         activityLogRepository.deleteByUserId(userId);
 

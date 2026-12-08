@@ -25,22 +25,16 @@ import java.util.List;
 @Builder
 public class TaskResponse {
 
-    /** Identificador único de la tarea. */
     private Long id;
 
-    /** Título de la tarea. */
     private String title;
 
-    /** Descripción de la tarea. */
     private String description;
 
-    /** Estado actual de la tarea. */
     private TaskStatus status;
 
-    /** Prioridad de la tarea. */
     private TaskPriority priority;
 
-    /** Categoría de la tarea (PERSONAL, ESTUDIOS, TRABAJO). */
     private TaskCategory category;
 
     /**
@@ -55,7 +49,6 @@ public class TaskResponse {
      */
     private BigDecimal estimatedDuration;
 
-    /** Fecha y hora de creación de la tarea. */
     private LocalDateTime createdAt;
 
     /**

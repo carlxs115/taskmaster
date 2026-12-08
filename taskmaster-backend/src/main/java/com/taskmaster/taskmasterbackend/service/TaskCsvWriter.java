@@ -56,7 +56,6 @@ public class TaskCsvWriter {
     /**
      * Genera el CSV de las tareas de una exportación.
      *
-     * @param file    exportación de la que se toman los proyectos, tareas y dependencias
      * @param spanish {@code true} para cabeceras en español, {@code ;} y coma decimal;
      *                {@code false} para inglés, {@code ,} y punto decimal
      * @return bytes del CSV en UTF-8 con BOM

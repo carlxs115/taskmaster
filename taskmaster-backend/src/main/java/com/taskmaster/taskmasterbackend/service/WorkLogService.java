@@ -38,10 +38,6 @@ public class WorkLogService {
      * Crea un nuevo registro de trabajo asociado a una tarea.
      * Valida que la tarea pertenece al usuario autenticado.
      *
-     * @param taskId identificador de la tarea
-     * @param dto    datos del registro a crear
-     * @param userId identificador del usuario autenticado
-     * @return registro creado como DTO
      * @throws ResourceNotFoundException si no existe ninguna tarea con ese identificador
      * @throws BusinessException         si la tarea no pertenece al usuario autenticado
      */
@@ -51,7 +47,6 @@ public class WorkLogService {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Tarea no encontrada con id: " + taskId));
 
-        // Validamos que la tarea pertenece al usuario autenticado
         if (!task.getUser().getId().equals(userId)) {
             throw new BusinessException("No tienes permiso para registrar trabajo en esta tarea");
         }
@@ -71,10 +66,6 @@ public class WorkLogService {
      * Actualiza un registro de trabajo existente.
      * Valida que el registro pertenece al usuario autenticado.
      *
-     * @param id     identificador del registro
-     * @param dto    nuevos datos del registro
-     * @param userId identificador del usuario autenticado
-     * @return registro actualizado como DTO
      * @throws ResourceNotFoundException si no existe ningún registro con ese identificador
      * @throws BusinessException         si el registro no pertenece al usuario autenticado
      */
@@ -84,8 +75,6 @@ public class WorkLogService {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Registro de trabajo no encontrado con id: " + id));
 
-        // Validamos que el worklog pertenece al usuario autenticado
-        // accediendo a través de la relación WorkLog → Task → User
         if (!workLog.getTask().getUser().getId().equals(userId)) {
             throw new BusinessException("No tienes permiso para modificar este registro");
         }
@@ -102,8 +91,6 @@ public class WorkLogService {
      * Elimina un registro de trabajo por su identificador.
      * Valida que el registro pertenece al usuario autenticado.
      *
-     * @param id     identificador del registro a eliminar
-     * @param userId identificador del usuario autenticado
      * @throws ResourceNotFoundException si no existe ningún registro con ese identificador
      * @throws BusinessException         si el registro no pertenece al usuario autenticado
      */
@@ -113,7 +100,6 @@ public class WorkLogService {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Registro de trabajo no encontrado con id: " + id));
 
-        // Validamos que el worklog pertenece al usuario autenticado
         if (!workLog.getTask().getUser().getId().equals(userId)) {
             throw new BusinessException("No tienes permiso para eliminar este registro");
         }
@@ -124,9 +110,6 @@ public class WorkLogService {
     /**
      * Devuelve todos los registros de trabajo de una tarea como DTOs.
      *
-     * @param taskId identificador de la tarea
-     * @param userId identificador del usuario autenticado
-     * @return lista de registros como DTOs
      * @throws ResourceNotFoundException si la tarea no existe o no pertenece al usuario
      */
     @Transactional(readOnly = true)
@@ -143,8 +126,6 @@ public class WorkLogService {
      * incluyendo todas sus subtareas de forma recursiva.
      *
      * @param taskId identificador de la tarea raíz
-     * @param userId identificador del usuario autenticado
-     * @return total de horas acumuladas como {@link BigDecimal}
      * @throws ResourceNotFoundException si la tarea no existe o no pertenece al usuario
      */
     @Transactional(readOnly = true)
@@ -166,9 +147,6 @@ public class WorkLogService {
      * <p>Si la tarea es de otro usuario se responde igual que si no existiera, para
      * no revelar qué identificadores están en uso (SEG-9).</p>
      *
-     * @param taskId identificador de la tarea
-     * @param userId identificador del usuario autenticado
-     * @return la tarea, si existe y es del usuario
      * @throws ResourceNotFoundException si la tarea no existe o no pertenece al usuario
      */
     private Task findOwnedTask(Long taskId, Long userId) {
@@ -179,17 +157,11 @@ public class WorkLogService {
 
     /**
      * Suma las horas registradas en una tarea y todas sus subtareas recursivamente.
-     *
-     * @param task tarea desde la que calcular el total
-     * @return total de horas acumuladas incluyendo subtareas
      */
     private BigDecimal calculateTotalHours(Task task) {
-        // sumHoursByTaskId puede devolver null si la tarea no tiene worklogs,
-        // usamos BigDecimal.ZERO como valor por defecto para evitar NullPointerException
         BigDecimal total = workLogRepository.sumHoursByTaskId(task.getId());
         if (total == null) total = BigDecimal.ZERO;
 
-        // Sumamos recursivamente las horas de cada subtarea
         if (task.getSubTasks() != null) {
             for (Task subTask : task.getSubTasks()) {
                 total = total.add(calculateTotalHours(subTask));
@@ -201,9 +173,6 @@ public class WorkLogService {
     /**
      * Convierte una entidad {@link WorkLog} a su DTO correspondiente.
      * El DTO omite la referencia a la tarea para evitar referencias circulares.
-     *
-     * @param workLog entidad a convertir
-     * @return DTO con los datos del registro
      */
     private WorkLogDTO toDTO(WorkLog workLog) {
         return new WorkLogDTO(

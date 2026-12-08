@@ -56,7 +56,6 @@ public class AvatarStorageService {
         // Normalizamos la ruta para eliminar segmentos relativos como ".." o "."
         this.avatarsDirectory = Paths.get(properties.getAvatarsDir()).toAbsolutePath().normalize();
         try {
-            // Crea el directorio y todos los directorios padre si no existen
             Files.createDirectories(avatarsDirectory);
             log.info("Directorio de avatares listo en: {}", avatarsDirectory);
 
@@ -77,7 +76,6 @@ public class AvatarStorageService {
      * Guarda los bytes de una imagen en el directorio de avatares
      * con un nombre único generado por UUID para evitar colisiones.
      *
-     * @param imageBytes contenido binario de la imagen
      * @param extension  extensión del fichero sin punto ({@code "png"} o {@code "jpg"})
      * @return nombre del fichero guardado (solo el nombre, no la ruta completa)
      * @throws IOException si ocurre un error al escribir el fichero en disco
@@ -100,7 +98,6 @@ public class AvatarStorageService {
      * evitan este ataque.</p>
      *
      * @param filename nombre del fichero devuelto por {@link #save}
-     * @return contenido binario de la imagen
      * @throws IOException       si ocurre un error al leer el fichero
      * @throws SecurityException si la ruta resuelta apunta fuera del directorio de avatares
      */
@@ -124,8 +121,6 @@ public class AvatarStorageService {
      *
      * <p><b>Nota de seguridad:</b> incluye la misma protección contra path traversal
      * que {@link #load}.</p>
-     *
-     * @param filename nombre del fichero a eliminar
      */
     public void delete(String filename) {
         if (filename == null || filename.isBlank()) return;
@@ -153,7 +148,6 @@ public class AvatarStorageService {
      * Resuelve el tipo MIME de un fichero de avatar a partir de su extensión.
      * Si la extensión no es reconocida, devuelve el tipo genérico binario.
      *
-     * @param filename nombre del fichero
      * @return tipo MIME: {@code "image/png"}, {@code "image/jpeg"}
      *         o {@code "application/octet-stream"} si no se reconoce la extensión
      */
@@ -179,14 +173,12 @@ public class AvatarStorageService {
      * @throws IOException si ocurre un error al listar los ficheros del directorio
      */
     private void cleanupOrphans() throws IOException {
-        // Obtenemos todos los avatarPath registrados en BD para compararlos con el disco
         Set<String> registeredAvatars = new HashSet<>(userRepository.findAllAvatarPaths());
 
         try (Stream<Path> files = Files.list(avatarsDirectory)) {
             files.filter(Files::isRegularFile).forEach(file -> {
                 String filename = file.getFileName().toString();
 
-                // Si el fichero en disco no está referenciado por ningún usuario, lo borramos
                 if (!registeredAvatars.contains(filename)) {
                     try {
                         Files.delete(file);

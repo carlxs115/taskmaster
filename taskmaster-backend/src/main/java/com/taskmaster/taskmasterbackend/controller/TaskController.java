@@ -31,7 +31,7 @@ import java.util.List;
  *
  * <p>Todos los endpoints requieren autenticación. El usuario autenticado
  * solo puede acceder y modificar sus propias tareas, ya que el {@code userId}
- * se extrae siempre del token de autenticación.</p>
+ * se extrae siempre del usuario autenticado.</p>
  *
  * @author Carlos
  */
@@ -53,7 +53,6 @@ public class TaskController {
      * Devuelve los datos necesarios para renderizar la pantalla de inicio:
      * proyectos con sus tareas y tareas personales agrupadas por categoría.
      *
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con los datos de la pantalla de inicio
      */
     @GetMapping("/home")
@@ -62,7 +61,6 @@ public class TaskController {
 
         Long userId = securityUtils.getUserId(userDetails);
 
-        // Cargamos los proyectos activos del usuario con sus tareas raíz
         List<Project> projects = projectService.getProjectByUser(userId);
         List<ProjectWithTasksResponse> projectsWithTasks = projects.stream()
                 .map(p -> ProjectWithTasksResponse.builder()
@@ -77,7 +75,6 @@ public class TaskController {
                         .build())
                 .toList();
 
-        // Cargamos las tareas personales agrupadas por categoría
         List<TaskResponse> personalTasks = taskService
                 .getTasksByCategory(TaskCategory.PERSONAL, userId)
                 .stream().map(this::toResponse).toList();
@@ -104,8 +101,6 @@ public class TaskController {
      * GET /api/tasks/{id}
      * Devuelve una tarea concreta validando que pertenece al usuario autenticado.
      *
-     * @param id          identificador de la tarea
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con la tarea encontrada
      */
     @GetMapping("/{id}")
@@ -130,8 +125,6 @@ public class TaskController {
      * Devuelve las tareas raíz activas de un proyecto.
      * Valida que el proyecto pertenece al usuario antes de devolver sus tareas.
      *
-     * @param projectId   identificador del proyecto
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con la lista de tareas del proyecto
      */
     @GetMapping
@@ -149,7 +142,6 @@ public class TaskController {
      * Valida que la tarea padre pertenece al usuario autenticado.
      *
      * @param id          identificador de la tarea padre
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con la lista de subtareas activas
      */
     @GetMapping("/{id}/subtasks")
@@ -172,9 +164,7 @@ public class TaskController {
      * Devuelve las tareas activas del usuario con fecha límite en el mes indicado.
      * Se usa para poblar la vista de calendario en el frontend.
      *
-     * @param year        año del mes a consultar
      * @param month       mes a consultar (1-12)
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con la lista de tareas del calendario
      */
     @GetMapping("/calendar")
@@ -192,7 +182,6 @@ public class TaskController {
      * Devuelve las tareas raíz activas del usuario vencidas o que vencen en los próximos
      * días (resumen de vencimientos al iniciar sesión), ordenadas por fecha límite.
      *
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con la lista de tareas (posiblemente vacía)
      */
     @GetMapping("/due-soon")
@@ -208,7 +197,6 @@ public class TaskController {
      * Devuelve todas las tareas en la papelera del usuario autenticado,
      * tanto personales como de proyectos.
      *
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con la lista de tareas eliminadas
      */
     @GetMapping("/trash")
@@ -223,9 +211,6 @@ public class TaskController {
      * GET /api/tasks/filter/status?projectId={id}&status={status}
      * Devuelve las tareas de un proyecto filtradas por estado.
      *
-     * @param projectId   identificador del proyecto
-     * @param status      estado por el que filtrar
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con la lista de tareas filtradas
      */
     @GetMapping("/filter/status")
@@ -242,9 +227,6 @@ public class TaskController {
      * GET /api/tasks/filter/priority?projectId={id}&priority={priority}
      * Devuelve las tareas de un proyecto filtradas por prioridad.
      *
-     * @param projectId   identificador del proyecto
-     * @param priority    prioridad por la que filtrar
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con la lista de tareas filtradas
      */
     @GetMapping("/filter/priority")
@@ -262,7 +244,6 @@ public class TaskController {
      * Devuelve las tareas personales raíz activas del usuario autenticado
      * (sin proyecto ni tarea padre).
      *
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con la lista de tareas personales
      */
     @GetMapping("/personal")
@@ -277,8 +258,6 @@ public class TaskController {
      * GET /api/tasks/category/{category}
      * Devuelve las tareas personales raíz activas del usuario filtradas por categoría.
      *
-     * @param category    categoría por la que filtrar
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con la lista de tareas de esa categoría
      */
     @GetMapping("/category/{category}")
@@ -296,7 +275,6 @@ public class TaskController {
      * Valida que la tarea padre pertenece al usuario autenticado.
      *
      * @param id          identificador de la tarea padre
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con la lista de todas las subtareas
      */
     @GetMapping("/{id}/subtasks/all")
@@ -321,8 +299,6 @@ public class TaskController {
      * Valida que el proyecto pertenece al usuario autenticado.
      * Se usa para cargar el historial de actividad completo del proyecto.
      *
-     * @param id          identificador del proyecto
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con la lista de todas las tareas raíz del proyecto
      */
     @GetMapping("/project/{id}/all")
@@ -345,8 +321,6 @@ public class TaskController {
      * Diseñado para ser llamado junto con {@code /api/activity-log/entities} y así evitar
      * el problema N+1 al cargar el historial de actividad de un proyecto.
      *
-     * @param id          identificador del proyecto
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con la lista de IDs de subtareas
      */
     @GetMapping("/project/{id}/subtask-ids")
@@ -368,8 +342,6 @@ public class TaskController {
      * Crea una nueva tarea o subtarea para el usuario autenticado.
      * Si pertenece a un proyecto, hereda su categoría automáticamente.
      *
-     * @param request     datos de la tarea validados con {@code @Valid}
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 201 Created con la tarea creada
      */
     @PostMapping
@@ -391,9 +363,6 @@ public class TaskController {
      * Actualiza los datos editables de una tarea del usuario autenticado.
      * Valida que la tarea pertenece al usuario antes de modificarla.
      *
-     * @param id          identificador de la tarea
-     * @param request     nuevos datos de la tarea validados con {@code @Valid}
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con la tarea actualizada
      */
     @PutMapping("/{id}")
@@ -414,9 +383,6 @@ public class TaskController {
      * Cambia el estado de una tarea.
      * No permite marcar como completada si tiene subtareas pendientes.
      *
-     * @param id          identificador de la tarea
-     * @param status      nuevo estado a aplicar
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con la tarea actualizada
      */
     @PatchMapping("/{id}/status")
@@ -433,8 +399,6 @@ public class TaskController {
      * DELETE /api/tasks/{id}
      * Envía una tarea y todas sus subtareas a la papelera (soft delete recursivo).
      *
-     * @param id          identificador de la tarea
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 204 No Content
      */
     @DeleteMapping("/{id}")
@@ -452,8 +416,6 @@ public class TaskController {
      * Elimina definitivamente una tarea de la base de datos.
      * Operación irreversible: no se puede deshacer.
      *
-     * @param id          identificador de la tarea
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 204 No Content
      */
     @DeleteMapping("/{id}/permanent")
@@ -471,7 +433,6 @@ public class TaskController {
      * Elimina permanentemente todas las tareas en la papelera del usuario.
      * Operación irreversible: vacía la papelera completa.
      *
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 204 No Content
      */
     @DeleteMapping("/trash/empty")
@@ -487,8 +448,6 @@ public class TaskController {
      * PUT /api/tasks/{id}/restore
      * Restaura una tarea desde la papelera, limpiando su fecha de eliminación.
      *
-     * @param id          identificador de la tarea
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con la tarea restaurada
      */
     @PutMapping("/{id}/restore")
@@ -506,9 +465,7 @@ public class TaskController {
      * La copia queda en el mismo proyecto y bajo el mismo padre, en estado {@code TODO},
      * sin dependencias ni registros de trabajo.
      *
-     * @param id          identificador de la tarea a duplicar
      * @param request     cuerpo opcional con el sufijo localizado del título
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 201 Created con la copia raíz
      */
     @PostMapping("/{id}/duplicate")
@@ -533,8 +490,6 @@ public class TaskController {
      * Devuelve las tareas predecesoras de las que depende la tarea indicada.
      * La tarea no puede iniciarse hasta que todas ellas estén completadas o canceladas.
      *
-     * @param id identificador de la tarea
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con la lista de tareas predecesoras
      */
     @GetMapping("/{id}/dependencies")
@@ -554,7 +509,6 @@ public class TaskController {
      *
      * @param id identificador de la tarea dependiente (la que se bloquea)
      * @param dependsOnId identificador de la tarea predecesora (la que debe completarse antes)
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con la tarea actualizada
      */
     @PostMapping("/{id}/dependencies/{dependsOnId}")
@@ -574,7 +528,6 @@ public class TaskController {
      *
      * @param id identificador de la tarea dependiente
      * @param dependsOnId identificador de la tarea predecesora a desvincular
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 204 No Content
      */
     @DeleteMapping("/{id}/dependencies/{dependsOnId}")
@@ -596,9 +549,6 @@ public class TaskController {
      * Convierte una entidad {@link Task} al DTO de respuesta {@link TaskResponse}.
      * Omite la referencia al usuario y resuelve las FK de proyecto y tarea padre
      * a sus identificadores para evitar referencias circulares en la serialización.
-     *
-     * @param task entidad tarea a convertir
-     * @return DTO con los datos de la tarea listos para serializar a JSON
      */
     private TaskResponse toResponse(Task task) {
         return TaskResponse.builder()
@@ -622,9 +572,6 @@ public class TaskController {
 
     /**
      * Convierte una lista de entidades {@link Task} a una lista de DTOs {@link TaskResponse}.
-     *
-     * @param tasks lista de entidades a convertir
-     * @return lista de DTOs
      */
     private List<TaskResponse> toResponseList(List<Task> tasks) {
         return tasks.stream().map(this::toResponse).toList();

@@ -24,10 +24,7 @@ public interface WorkLogRepository extends JpaRepository<WorkLog, Long> {
 
     /**
      * Devuelve todos los registros de trabajo asociados a una tarea,
-     * ordenados por fecha de creación en base de datos.
-     *
-     * @param taskId identificador de la tarea
-     * @return lista de registros de trabajo de esa tarea
+     * sin ningún orden concreto.
      */
     List<WorkLog> findByTaskId(Long taskId);
 
@@ -39,7 +36,6 @@ public interface WorkLogRepository extends JpaRepository<WorkLog, Long> {
      * <p><b>Nota:</b> {@code WorkLogService.calculateTotalHours} incluye
      * también una protección adicional contra {@code null} por robustez.</p>
      *
-     * @param taskId identificador de la tarea
      * @return suma de horas registradas, o {@code BigDecimal.ZERO} si no hay registros
      */
     @Query("SELECT COALESCE(SUM(w.hours), 0) FROM WorkLog w WHERE w.task.id = :taskId")
@@ -52,7 +48,6 @@ public interface WorkLogRepository extends JpaRepository<WorkLog, Long> {
      * {@code sumActiveEstimatedDurationByStatusIn}, para que horas y estimaciones sean de
      * las mismas tareas. Cada tarea aporta solo sus propios registros, no los de sus subtareas.
      *
-     * @param userId   identificador del usuario
      * @param statuses estados que entran en el cálculo
      * @return suma de horas registradas, o {@code 0} si no hay registros
      */
@@ -68,8 +63,8 @@ public interface WorkLogRepository extends JpaRepository<WorkLog, Long> {
      * Llamado desde {@code UserService.deleteAccount} antes de eliminar la cuenta
      * para limpiar datos que no entran en la cascada directa del usuario.
      *
-     * <p>Spring Data aplica {@code @Transactional} automáticamente en métodos
-     * de modificación, por lo que no es necesario declararlo explícitamente.</p>
+     * <p>Al ser un método derivado, Spring Data no le aplica {@code @Transactional}:
+     * debe llamarse desde un método transaccional.</p>
      *
      * @param userId identificador del usuario propietario de las tareas
      */

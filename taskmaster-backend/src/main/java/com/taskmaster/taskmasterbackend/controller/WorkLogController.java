@@ -38,9 +38,7 @@ public class WorkLogController {
      * POST /api/worklogs/task/{taskId}
      * Crea un nuevo registro de trabajo asociado a una tarea.
      *
-     * @param taskId      identificador de la tarea
      * @param dto         datos del registro validados con {@code @Valid}
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 201 Created con el registro creado
      */
     @PostMapping("/task/{taskId}")
@@ -58,9 +56,7 @@ public class WorkLogController {
      * Actualiza un registro de trabajo existente.
      * Valida que el registro pertenece al usuario autenticado.
      *
-     * @param id          identificador del registro
      * @param dto         nuevos datos del registro validados con {@code @Valid}
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con el registro actualizado
      */
     @PutMapping("/{id}")
@@ -77,8 +73,6 @@ public class WorkLogController {
      * Elimina un registro de trabajo.
      * Valida que el registro pertenece al usuario autenticado.
      *
-     * @param id          identificador del registro a eliminar
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 204 No Content
      */
     @DeleteMapping("/{id}")
@@ -96,8 +90,6 @@ public class WorkLogController {
      *
      * Responde 404 si la tarea no existe o no es del usuario autenticado.
      *
-     * @param taskId      identificador de la tarea
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con la lista de registros de trabajo
      */
     @GetMapping("/task/{taskId}")
@@ -116,7 +108,6 @@ public class WorkLogController {
      * Responde 404 si la tarea no existe o no es del usuario autenticado.
      *
      * @param taskId      identificador de la tarea raíz
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con el total de horas como {@link BigDecimal}
      */
     @GetMapping("/task/{taskId}/total")

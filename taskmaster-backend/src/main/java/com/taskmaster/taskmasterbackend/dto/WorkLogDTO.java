@@ -18,7 +18,6 @@ import java.time.LocalDate;
  *
  * @param id           identificador único del registro, {@code null} en creación
  * @param date         fecha en que se realizó el trabajo
- * @param activityType tipo de actividad realizada
  * @param hours        horas dedicadas, entre 0.1 y 24.0
  * @param note         nota opcional con detalles adicionales
  *

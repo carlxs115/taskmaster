@@ -20,7 +20,6 @@ import java.io.Serial;
  */
 public class BusinessException extends RuntimeException{
 
-    // Necesario para la serialización correcta de excepciones en Java
     @Serial
     private static final long serialVersionUID = 1L;
 

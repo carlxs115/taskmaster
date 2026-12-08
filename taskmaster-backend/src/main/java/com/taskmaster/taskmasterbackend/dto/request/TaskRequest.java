@@ -19,7 +19,7 @@ import java.time.LocalDate;
  * ser {@code null}.</p>
  *
  * <p>Si {@code parentTaskId} tiene valor, la tarea se crea como subtarea
- * de la tarea indicada y hereda su categoría.</p>
+ * de la tarea indicada.</p>
  *
  * <p>Si {@code projectId} tiene valor, la tarea pertenece a ese proyecto
  * y hereda la categoría del proyecto.</p>
@@ -29,7 +29,6 @@ import java.time.LocalDate;
 @Data
 public class TaskRequest {
 
-    /** Título de la tarea. No puede estar vacío. */
     @NotBlank(message = "El título es boligatorio")
     private String title;
 
@@ -73,7 +72,7 @@ public class TaskRequest {
 
     /**
      * Estado de la tarea.
-     * Si es {@code null} en creación, el servicio aplica {@code TODO} por defecto.
+     * En la creación se ignora: la tarea empieza siempre en {@code TODO}.
      */
     private TaskStatus status;
 }

@@ -38,10 +38,7 @@ public class ActivityLogService {
     /**
      * Registra un evento de actividad con todos sus detalles.
      *
-     * @param userId     identificador del usuario que realizó la acción
-     * @param actionType tipo de acción realizada
      * @param entityType tipo de entidad afectada ({@code "TASK"}, {@code "PROJECT"}, etc.)
-     * @param entityId   identificador de la entidad afectada
      * @param entityName nombre de la entidad en el momento de la acción (snapshot)
      * @param oldValue   valor anterior del campo modificado, o {@code null} si no aplica
      * @param newValue   nuevo valor del campo modificado, o {@code null} si no aplica
@@ -72,10 +69,6 @@ public class ActivityLogService {
      * Útil para acciones que no implican cambio de un valor concreto
      * (crear, eliminar, restaurar).
      *
-     * @param userId     identificador del usuario
-     * @param actionType tipo de acción realizada
-     * @param entityType tipo de entidad afectada
-     * @param entityId   identificador de la entidad afectada
      * @param entityName nombre de la entidad en el momento de la acción
      */
     public void log(Long userId, ActionType actionType,
@@ -87,9 +80,6 @@ public class ActivityLogService {
      * Registra un evento de actividad sin entidad asociada.
      * Útil para acciones de perfil o autenticación
      * (login, logout, cambio de contraseña, actualización de perfil).
-     *
-     * @param userId     identificador del usuario
-     * @param actionType tipo de acción realizada
      */
     public void log(Long userId, ActionType actionType) {
         log(userId, actionType, null, null, null, null, null);
@@ -103,7 +93,6 @@ public class ActivityLogService {
      * Devuelve el historial de actividad de un usuario, excluyendo eventos
      * de autenticación (login, logout, cambio de contraseña).
      *
-     * @param userId identificador del usuario
      * @return lista de registros ordenada del más reciente al más antiguo
      */
     public List<ActivityLog> getActivityHistory(Long userId) {
@@ -127,7 +116,6 @@ public class ActivityLogService {
      * Devuelve el historial de accesos de un usuario (solo eventos LOGIN, LOGOUT y PASSWORD_CHANGED).
      * Se usa en la sección de seguridad del perfil.
      *
-     * @param userId identificador del usuario
      * @return lista de registros de acceso ordenada del más reciente al más antiguo
      */
     public List<ActivityLog> getAccessHistory(Long userId) {
@@ -140,9 +128,7 @@ public class ActivityLogService {
     /**
      * Devuelve el historial de actividad de una entidad concreta.
      *
-     * @param userId     identificador del usuario
      * @param entityType tipo de entidad ({@code "TASK"}, {@code "PROJECT"}, etc.)
-     * @param entityId   identificador de la entidad
      * @return lista de registros de esa entidad ordenada por fecha descendente
      */
     public List<ActivityLog> getEntityHistory(Long userId, String entityType, Long entityId) {
@@ -155,9 +141,6 @@ public class ActivityLogService {
      * de entidades del mismo tipo, ordenados por fecha descendente.
      * Se usa para cargar el historial completo de un proyecto con todas sus tareas.
      *
-     * @param userId     identificador del usuario
-     * @param entityType tipo de entidad
-     * @param entityIds  lista de identificadores de entidades a consultar
      * @return lista de registros ordenada por fecha, o lista vacía si {@code entityIds} está vacía
      */
     public List<ActivityLog> getHistoryForEntities(Long userId, String entityType, List<Long> entityIds) {

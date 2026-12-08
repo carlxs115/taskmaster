@@ -210,10 +210,6 @@ class AvatarServiceTest {
         verifyNoInteractions(storageService);
     }
 
-    // -------------------------------------------------------------------------
-    // Auxiliares
-    // -------------------------------------------------------------------------
-
     /** Stubea el usuario de {@code USER_ID} con el avatar indicado y lo devuelve. */
     private User existente(String avatarPath) {
         User usuario = usuario(avatarPath);

@@ -41,11 +41,9 @@ public class SecurityConfig {
     /**
      * Define la cadena de filtros de seguridad que procesa cada petición HTTP.
      *
-     * <p>Endpoints públicos: solo {@code /api/auth/**} (registro y login).<br>
+     * <p>Endpoints públicos: solo {@code /api/auth/register}, {@code /api/auth/login} y {@code /api/auth/ping}.<br>
      * El resto de endpoints requieren autenticación HTTP Basic.</p>
      *
-     * @param http configurador de seguridad HTTP de Spring
-     * @return cadena de filtros configurada
      * @throws Exception si ocurre un error durante la configuración
      */
     @Bean
@@ -58,7 +56,7 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
 
                 .authorizeHttpRequests(auth -> auth
-                        // Solo registro y login son accesibles sin autenticación.
+                        // Solo registro, login y ping son accesibles sin autenticación.
                         // Cualquier otro endpoint requiere credenciales válidas.
                         .requestMatchers("/api/auth/register", "/api/auth/login", "/api/auth/ping").permitAll()
                         .anyRequest().authenticated()
@@ -85,9 +83,6 @@ public class SecurityConfig {
                 // usando el authenticationProvider registrado abajo.
                 .httpBasic(Customizer.withDefaults())
 
-                // Registramos nuestro proveedor de autenticación personalizado,
-                // que sabe cómo cargar usuarios desde SQLite y verificar
-                // contraseñas cifradas con BCrypt.
                 .authenticationProvider(authenticationProvider());
 
         return http.build();
@@ -99,8 +94,6 @@ public class SecurityConfig {
      *
      * <p>Spring usará este proveedor cada vez que necesite verificar
      * las credenciales de una petición entrante.</p>
-     *
-     * @return proveedor de autenticación configurado
      */
     @Bean
     public AuthenticationProvider authenticationProvider() {
@@ -109,8 +102,6 @@ public class SecurityConfig {
         // de Spring Security
         DaoAuthenticationProvider provider = new DaoAuthenticationProvider(passwordEncoder());
 
-        // Le indicamos cómo cargar los datos del usuario desde la base de datos
-        // por su username
         provider.setUserDetailsService(userDetailsService);
 
         return provider;
@@ -142,8 +133,6 @@ public class SecurityConfig {
      * en {@link com.taskmaster.taskmasterbackend.controller.AuthController}
      * durante el proceso de login manual.
      *
-     * @param config configuración de autenticación proporcionada por Spring
-     * @return gestor de autenticación
      * @throws Exception si ocurre un error al obtenerlo
      */
     @Bean

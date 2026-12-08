@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.*;
 /**
  * Controlador REST que gestiona la autenticación y el perfil de usuario.
  *
- * <p>Los endpoints {@code /register} y {@code /login} son públicos (no requieren
+ * <p>Los endpoints {@code /register}, {@code /login} y {@code /ping} son públicos (no requieren
  * autenticación). El resto requieren Basic Auth válido.</p>
  *
  * @author Carlos
@@ -49,7 +49,6 @@ public class AuthController {
      * Registra un nuevo usuario en el sistema.
      * No requiere autenticación previa.
      *
-     * @param request datos del nuevo usuario validados con {@code @Valid}
      * @return 201 Created con los datos del usuario creado
      */
     @PostMapping("/register")
@@ -94,7 +93,6 @@ public class AuthController {
             String resolvedUsername = authentication.getName();
             User user = userService.findByUsername(resolvedUsername);
 
-            // Registramos el login en el historial de actividad
             activityLogService.log(user.getId(), ActionType.LOGIN);
 
             return ResponseEntity.ok(toResponse(user));
@@ -116,7 +114,6 @@ public class AuthController {
      * En HTTP Basic no hay sesión que invalidar en el servidor,
      * el cliente simplemente deja de enviar las credenciales.
      *
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK
      */
     @PostMapping("/logout")
@@ -130,7 +127,6 @@ public class AuthController {
      * GET /api/auth/profile
      * Devuelve los datos del perfil del usuario autenticado.
      *
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con los datos del usuario
      */
     @GetMapping("/profile")
@@ -146,8 +142,6 @@ public class AuthController {
      * Los errores de validación y de negocio son manejados por
      * {@link com.taskmaster.taskmasterbackend.exception.GlobalExceptionHandler}.
      *
-     * @param request     nuevos datos del perfil validados con {@code @Valid}
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con el usuario actualizado
      */
     @PutMapping("/profile")
@@ -171,8 +165,6 @@ public class AuthController {
      * Los errores son manejados por
      * {@link com.taskmaster.taskmasterbackend.exception.GlobalExceptionHandler}.
      *
-     * @param request     contraseña actual y nueva contraseña validadas con {@code @Valid}
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK si el cambio fue exitoso
      */
     @PatchMapping("/password")
@@ -197,7 +189,6 @@ public class AuthController {
      * {@link com.taskmaster.taskmasterbackend.exception.GlobalExceptionHandler}.
      *
      * @param password    contraseña actual para confirmar la operación
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 204 No Content si la cuenta fue eliminada correctamente
      */
     @DeleteMapping(value = "/account")
@@ -231,9 +222,6 @@ public class AuthController {
     /**
      * Convierte una entidad {@link User} al DTO de respuesta {@link UserResponse}.
      * La contraseña nunca se incluye en la respuesta.
-     *
-     * @param user entidad usuario a convertir
-     * @return DTO con los datos del usuario listos para serializar a JSON
      */
     private UserResponse toResponse(User user) {
         return UserResponse.builder()

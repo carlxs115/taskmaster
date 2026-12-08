@@ -87,10 +87,6 @@ class TaskRepositoryWorkLogsTest {
         assertThat(dependencias()).containsExactly(activa.getId() + "->" + enPapelera.getId());
     }
 
-    // -------------------------------------------------------------------------
-    // Auxiliares
-    // -------------------------------------------------------------------------
-
     private long maxTaskId() {
         Object max = em.getEntityManager().createNativeQuery("SELECT MAX(id) FROM tasks").getSingleResult();
         return ((Number) max).longValue();

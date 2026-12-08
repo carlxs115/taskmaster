@@ -30,8 +30,6 @@ public class SecurityUtils {
      * del usuario que está haciendo la petición, sin tener que repetir
      * la lógica de búsqueda en cada endpoint.</p>
      *
-     * @param userDetails usuario autenticado inyectado automáticamente por Spring Security
-     * @return identificador del usuario
      * @throws UsernameNotFoundException si el usuario autenticado ya no existe en la BD
      *         (caso extremo: usuario eliminado mientras tenía sesión activa)
      */

@@ -100,7 +100,6 @@ public class BackupService {
     static final Pattern AVATAR_NAME = Pattern.compile(
             "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(png|jpg)$");
 
-    /** Cabecera de los ficheros de base de datos SQLite. */
     private static final byte[] SQLITE_HEADER = "SQLite format 3\0".getBytes(StandardCharsets.US_ASCII);
 
     /** Tablas que debe tener la base de datos de la copia (las demás las crea {@code ddl-auto}). */
@@ -131,7 +130,6 @@ public class BackupService {
      * Constructor que usa Spring, con los límites de tamaño por defecto.
      *
      * @param dataSource      origen de datos de la aplicación (para {@code VACUUM INTO})
-     * @param userRepository  repositorio de usuarios
      * @param passwordEncoder codificador para comprobar la contraseña al restaurar
      * @param environment     entorno de Spring, del que se deducen las rutas de datos
      */
@@ -181,8 +179,6 @@ public class BackupService {
      * <p>El aviso de restauración fallida es el fichero {@code restore-failed.aviso} que deja
      * {@code PendingRestoreApplier}. Solo se informa cuando la función está disponible, que
      * es cuando el usuario puede descartarlo ({@code DELETE /api/backup/restore}).</p>
-     *
-     * @return estado de la copia de seguridad
      */
     public BackupStatusResponse getStatus() {
         boolean available = isAvailable();
@@ -201,8 +197,6 @@ public class BackupService {
      * <p>El llamante es responsable de borrar el zip cuando termine de enviarlo; los
      * restos que queden los borra {@code PendingRestoreApplier} al arrancar.</p>
      *
-     * @param userId identificador del usuario que la pide
-     * @return ruta del zip creado
      * @throws BusinessException si la copia no está disponible (varias cuentas, también si
      *                           la instantánea ya tiene más de una)
      */
@@ -251,7 +245,6 @@ public class BackupService {
      * antes el cuerpo, hasta el tamaño máximo: si no, Tomcat solo descarta una parte, corta
      * la conexión y el cliente ve un error de conexión en lugar del 400.</p>
      *
-     * @param userId   identificador del usuario que la pide
      * @param password contraseña actual, como confirmación
      * @param body     contenido del zip
      * @return usuarios que contiene la copia
@@ -305,7 +298,6 @@ public class BackupService {
      * Cancela la restauración pendiente, si la hay, y descarta el aviso de una
      * restauración fallida.
      *
-     * @param userId identificador del usuario que la pide
      * @throws BusinessException si la copia no está disponible (varias cuentas)
      */
     public void cancelPendingRestore(Long userId) {
@@ -361,8 +353,6 @@ public class BackupService {
      * Lee y descarta el cuerpo de una petición que se va a rechazar, para que la respuesta
      * llegue al cliente. Deja de leer al pasar de {@code maxUploadBytes}: un cuerpo mayor
      * se rechazaría de todos modos y no merece la pena leerlo entero.
-     *
-     * @param body cuerpo de la petición
      */
     private void discardBody(InputStream body) {
         byte[] buffer = new byte[8192];
@@ -412,9 +402,6 @@ public class BackupService {
 
     /**
      * Cuenta los usuarios de la instantánea recién creada, abierta en solo lectura.
-     *
-     * @param snapshot instantánea de la base de datos
-     * @return número de usuarios
      */
     private static long countSnapshotUsers(Path snapshot) {
         SQLiteConfig config = new SQLiteConfig();
@@ -431,8 +418,6 @@ public class BackupService {
     /**
      * Escribe el zip de la copia: manifiesto, base de datos y avatares.
      *
-     * @param snapshot instantánea de la base de datos
-     * @param zip      fichero zip de destino
      * @throws IOException si falla la escritura
      */
     private void writeZip(Path snapshot, Path zip) throws IOException {
@@ -488,7 +473,6 @@ public class BackupService {
      * Comprueba los nombres de todas las entradas del zip y, si todos son válidos,
      * las extrae al directorio de staging contando los bytes reales.
      *
-     * @param upload  zip subido
      * @param staging directorio de extracción, que no debe existir
      * @throws BusinessException si el fichero no es un zip, tiene entradas no permitidas
      *                           o supera algún límite de tamaño
@@ -562,9 +546,6 @@ public class BackupService {
      * Lista blanca de nombres de entrada: {@code manifest.properties}, {@code taskmaster.db},
      * {@code avatars/} y {@code avatars/<uuid>.png|jpg}. Rechaza además, de forma explícita,
      * barras invertidas, rutas absolutas y segmentos {@code ..}.
-     *
-     * @param name nombre de la entrada del zip
-     * @return {@code true} si el nombre está permitido
      */
     static boolean isAllowedName(String name) {
         if (name == null || name.isEmpty() || name.indexOf('\\') >= 0 || name.startsWith("/")
@@ -687,7 +668,6 @@ public class BackupService {
      * Copia un flujo a un fichero nuevo cortando en cuanto supera el límite.
      * No se fía de los tamaños que declare el zip: cuenta los bytes reales.
      *
-     * @param in         flujo de origen
      * @param target     fichero de destino, que no debe existir
      * @param limit      número máximo de bytes
      * @param tooLarge   excepción que se lanza si se supera el límite

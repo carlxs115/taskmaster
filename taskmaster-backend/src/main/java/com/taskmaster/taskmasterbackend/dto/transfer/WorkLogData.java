@@ -10,7 +10,6 @@ import java.time.LocalDate;
  * Registro de trabajo de una tarea dentro del fichero de exportación e importación de datos.
  *
  * @param date         fecha en que se realizó el trabajo
- * @param activityType tipo de actividad
  * @param hours        horas dedicadas (entre 0,1 y 24)
  * @param note         nota opcional, o {@code null}
  * @author Carlos

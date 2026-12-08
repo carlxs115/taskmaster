@@ -22,10 +22,8 @@ import java.util.List;
 @Builder
 public class ProjectWithTasksResponse {
 
-    /** Identificador único del proyecto. */
     private Long id;
 
-    /** Nombre del proyecto. */
     private String name;
 
     /** Descripción opcional del proyecto. */
@@ -38,10 +36,8 @@ public class ProjectWithTasksResponse {
      */
     private TaskStatus status;
 
-    /** Prioridad del proyecto. */
     private TaskPriority priority;
 
-    /** Categoría del proyecto. */
     private TaskCategory category;
 
     /**

@@ -160,10 +160,6 @@ class AvatarStorageServiceTest {
         assertThat(servicio.resolveContentType("a.bin")).isEqualTo("application/octet-stream");
     }
 
-    // -------------------------------------------------------------------------
-    // Auxiliares
-    // -------------------------------------------------------------------------
-
     private Path avatars() {
         return tmp.resolve("avatars");
     }

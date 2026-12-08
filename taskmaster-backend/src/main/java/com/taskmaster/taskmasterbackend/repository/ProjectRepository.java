@@ -21,17 +21,11 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
     /**
      * Devuelve todos los proyectos activos (no eliminados) de un usuario.
      * Usa el índice {@code idx_projects_user_id} definido en la entidad.
-     *
-     * @param userId identificador del usuario
-     * @return lista de proyectos activos del usuario
      */
     List<Project> findByUserIdAndDeletedFalse(Long userId);
 
     /**
      * Devuelve los proyectos en la papelera de un usuario.
-     *
-     * @param userId identificador del usuario
-     * @return lista de proyectos eliminados del usuario
      */
     List<Project> findByUserIdAndDeletedTrue(Long userId);
 
@@ -43,17 +37,13 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
      *
      * @param userId     identificador del usuario propietario de los proyectos
      * @param cutoffDate fecha límite; se devuelven los proyectos eliminados antes de esta fecha
-     * @return lista de proyectos del usuario a eliminar definitivamente
      */
     List<Project> findByUserIdAndDeletedTrueAndDeletedAtBefore(Long userId, LocalDateTime cutoffDate);
 
     /**
      * Cuenta los proyectos activos de un usuario.
      * Usado en {@link com.taskmaster.taskmasterbackend.service.UserService#getStats}
-     * para calcular las estadísticas de la pantalla de inicio.
-     *
-     * @param userId identificador del usuario
-     * @return número de proyectos activos
+     * para calcular las estadísticas del perfil.
      */
     long countByUserIdAndDeletedFalse(Long userId);
 }

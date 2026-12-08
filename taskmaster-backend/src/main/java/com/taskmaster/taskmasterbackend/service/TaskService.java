@@ -63,9 +63,6 @@ public class TaskService {
     /**
      * Devuelve las tareas personales raíz activas de un usuario
      * (sin proyecto ni tarea padre).
-     *
-     * @param userId identificador del usuario
-     * @return lista de tareas personales activas
      */
     public List<Task> getPersonalTasks(Long userId) {
         return taskRepository.findByUserIdAndProjectIsNullAndParentTaskIsNullAndDeletedFalse(userId);
@@ -74,23 +71,14 @@ public class TaskService {
     /**
      * Devuelve las tareas raíz activas de un proyecto,
      * validando previamente que el proyecto pertenece al usuario.
-     *
-     * @param projectId identificador del proyecto
-     * @param userId    identificador del usuario
-     * @return lista de tareas raíz activas del proyecto
      */
     public List<Task> getTasksByProject(Long projectId, Long userId) {
-
-        // Validamos que el proyecto existe y pertenece al usuario antes de devolver sus tareas
         projectService.getProjectByIdAndUser(projectId, userId);
         return taskRepository.findByProjectIdAndParentTaskIsNullAndDeletedFalse(projectId);
     }
 
     /**
      * Devuelve las subtareas activas de una tarea padre.
-     *
-     * @param parentTaskId identificador de la tarea padre
-     * @return lista de subtareas activas
      */
     public List<Task> getSubTasks(Long parentTaskId) {
         return taskRepository.findByParentTaskIdAndDeletedFalse(parentTaskId);
@@ -99,14 +87,8 @@ public class TaskService {
     /**
      * Devuelve todas las tareas en la papelera del usuario,
      * combinando tareas de proyectos y tareas personales.
-     *
-     * @param userId identificador del usuario
-     * @return lista combinada de todas las tareas eliminadas
      */
     public List<Task> getDeletedTasksByUser(Long userId) {
-
-        // Obtenemos por separado las tareas de proyectos y las personales,
-        // luego las unimos en una sola lista para devolverlas juntas
         List<Task> projectTasks  = taskRepository.findByProjectUserIdAndDeletedTrue(userId);
         List<Task> personalTasks = taskRepository.findByUserIdAndProjectIsNullAndDeletedTrue(userId);
 
@@ -117,11 +99,6 @@ public class TaskService {
 
     /**
      * Devuelve las tareas activas de un proyecto filtradas por estado.
-     *
-     * @param projectId identificador del proyecto
-     * @param status    estado por el que filtrar
-     * @param userId    identificador del usuario
-     * @return lista de tareas activas con ese estado
      */
     public List<Task> getTasksByStatus(Long projectId, TaskStatus status, Long userId) {
         projectService.getProjectByIdAndUser(projectId, userId);
@@ -130,11 +107,6 @@ public class TaskService {
 
     /**
      * Devuelve las tareas activas de un proyecto filtradas por prioridad.
-     *
-     * @param projectId identificador del proyecto
-     * @param priority  prioridad por la que filtrar
-     * @param userId    identificador del usuario
-     * @return lista de tareas activas con esa prioridad
      */
     public List<Task> getTasksByPriority(Long projectId, TaskPriority priority, Long userId) {
         projectService.getProjectByIdAndUser(projectId, userId);
@@ -143,10 +115,6 @@ public class TaskService {
 
     /**
      * Devuelve las tareas personales raíz activas de un usuario filtradas por categoría.
-     *
-     * @param category categoría por la que filtrar
-     * @param userId   identificador del usuario
-     * @return lista de tareas activas con esa categoría
      */
     public List<Task> getTasksByCategory(TaskCategory category, Long userId) {
         return taskRepository.findByUserIdAndCategoryAndProjectIsNullAndParentTaskIsNullAndDeletedFalse(userId, category);
@@ -156,21 +124,15 @@ public class TaskService {
      * Devuelve las tareas activas del usuario con {@code dueDate} en el mes indicado.
      * Solo incluye tareas raíz: excluye subtareas, tareas borradas y tareas de proyectos en la papelera.
      *
-     * @param userId identificador del usuario
-     * @param year   año del mes a consultar
      * @param month  mes a consultar (1-12)
-     * @return lista de DTOs con los datos necesarios para el calendario
      */
     public List<CalendarTaskDTO> getTasksForCalendar(Long userId, int year, int month) {
-
-        // Calculamos el primer y último día del mes para acotar la consulta
         LocalDate startDate = LocalDate.of(year, month, 1);
         LocalDate endDate   = startDate.withDayOfMonth(startDate.lengthOfMonth());
 
         return taskRepository
                 .findActiveRootTasksForCalendar(userId, startDate, endDate)
                 .stream()
-                // Convertimos cada Task a un DTO ligero con solo los campos del calendario
                 .map(t -> new CalendarTaskDTO(
                         t.getId(),
                         t.getTitle(),
@@ -194,9 +156,6 @@ public class TaskService {
     /**
      * Devuelve las tareas raíz activas del usuario vencidas o que vencen en los próximos
      * {@value #DUE_SOON_DAYS} días, ordenadas por fecha límite.
-     *
-     * @param userId identificador del usuario
-     * @return lista de DTOs para el resumen de vencimientos
      */
     public List<DueTaskResponse> getDueSoonTasks(Long userId) {
         return getDueSoonTasks(userId, LocalDate.now());
@@ -225,7 +184,6 @@ public class TaskService {
      * <p>Si la tarea pertenece a un proyecto, hereda automáticamente
      * la categoría de dicho proyecto.</p>
      *
-     * @param title        título de la tarea
      * @param description  descripción opcional
      * @param priority     prioridad; si es {@code null} se usa {@code MEDIUM}
      * @param dueDate      fecha límite opcional
@@ -245,7 +203,6 @@ public class TaskService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
 
-        // Construimos la tarea con los campos comunes
         Task.TaskBuilder builder = Task.builder()
                 .title(title)
                 .description(description)
@@ -257,24 +214,20 @@ public class TaskService {
                 .user(user);
 
         if (projectId != null) {
-            // Tarea de proyecto: validamos pertenencia y heredamos la categoría del proyecto
             Project project = projectService.getProjectByIdAndUser(projectId, userId);
             builder.project(project);
-            builder.category(project.getCategory()); // la categoría viene del proyecto
+            builder.category(project.getCategory());
         } else {
-            // Tarea personal: usamos la categoría indicada o PERSONAL por defecto
             builder.category(category != null ? category : TaskCategory.PERSONAL);
         }
 
         if (parentTaskId != null) {
-            // Subtarea: enlazamos con la tarea padre
             Task parentTask = findOwnedTask(parentTaskId, userId);
             builder.parentTask(parentTask);
         }
 
         Task saved = taskRepository.save(builder.build());
 
-        // Registramos en el historial distinguiendo entre tarea y subtarea
         boolean isSubtask = parentTaskId != null;
         activityLogService.log(
                 userId,
@@ -300,7 +253,6 @@ public class TaskService {
      * El historial registra {@code TASK_CREATED} para la copia raíz (o {@code SUBTASK_CREATED}
      * si es subtarea) y {@code SUBTASK_CREATED} para cada subtarea copiada.</p>
      *
-     * @param taskId      identificador de la tarea a duplicar
      * @param titleSuffix sufijo localizado del título; {@code null} o en blanco para conservarlo
      * @param userId      identificador del usuario propietario
      * @return copia raíz persistida
@@ -328,15 +280,7 @@ public class TaskService {
      *
      * <p>Orden de detección de cambios: título → estado → prioridad → fecha límite → otros.</p>
      *
-     * @param taskId      identificador de la tarea
-     * @param title       nuevo título
-     * @param description nueva descripción
-     * @param status      nuevo estado
-     * @param priority    nueva prioridad
-     * @param dueDate     nueva fecha límite
      * @param estimatedDuration nueva duración estimada en horas; {@code null} para eliminarla
-     * @param userId      identificador del usuario
-     * @return tarea actualizada
      * @throws BusinessException si se intenta completar una tarea con subtareas pendientes
      */
     @Transactional
@@ -346,12 +290,10 @@ public class TaskService {
 
         Task task = findOwnedTask(taskId, userId);
 
-        // Si la tarea pertenece a un proyecto, validamos que el proyecto es del usuario
         if (task.getProject() != null) {
             projectService.getProjectByIdAndUser(task.getProject().getId(), userId);
         }
 
-        // Guardamos los valores anteriores para detectar qué cambió y registrarlo
         String oldTitle = task.getTitle();
         TaskStatus oldStatus   = task.getStatus();
         TaskPriority oldPriority = task.getPriority();
@@ -383,7 +325,6 @@ public class TaskService {
 
         Task saved = taskRepository.save(task);
 
-        // Determinamos el tipo de entidad para el log (tarea o subtarea)
         ActionType actionType = task.getParentTask() != null ? ActionType.SUBTASK_EDITED : ActionType.TASK_EDITED;
         String entityType = task.getParentTask() != null ? "SUBTASK" : "TASK";
 
@@ -401,7 +342,6 @@ public class TaskService {
                     userId, actionType, entityType, saved.getId(), saved.getTitle(), oldPriority.name(), priority.name()
             );
         } else if (!Objects.equals(oldDueDate, dueDate)) {
-            // Formateamos las fechas para que sean legibles en el historial
             String oldStr = oldDueDate != null ? oldDueDate.format(DATE_FORMATTER) : "Sin fecha";
             String newStr = dueDate    != null ? dueDate.format(DATE_FORMATTER)    : "Sin fecha";
             activityLogService.log(userId, actionType, entityType, saved.getId(), saved.getTitle(), oldStr, newStr);
@@ -419,10 +359,6 @@ public class TaskService {
      * <p><b>Regla de negocio:</b> no se puede marcar como {@code DONE}
      * si tiene subtareas pendientes (ni {@code DONE} ni {@code CANCELLED}).</p>
      *
-     * @param taskId    identificador de la tarea
-     * @param newStatus nuevo estado a aplicar
-     * @param userId    identificador del usuario
-     * @return tarea actualizada
      * @throws BusinessException si se intenta completar una tarea con subtareas pendientes
      */
     @Transactional
@@ -471,20 +407,15 @@ public class TaskService {
 
     /**
      * Envía una tarea y todas sus subtareas a la papelera (soft delete recursivo).
-     *
-     * @param taskId identificador de la tarea
-     * @param userId identificador del usuario
      */
     @Transactional
     public void deleteTask(Long taskId, Long userId) {
         Task task = findOwnedTask(taskId, userId);
 
-        // Si la tarea pertenece a un proyecto, validamos que es del usuario
         if (task.getProject() != null) {
             projectService.getProjectByIdAndUser(task.getProject().getId(), userId);
         }
 
-        // Marcamos la tarea y todas sus subtareas como eliminadas recursivamente
         softDeleteRecursive(task);
 
         activityLogService.log(
@@ -499,20 +430,16 @@ public class TaskService {
     /**
      * Restaura una tarea desde la papelera, limpiando su fecha de eliminación.
      *
-     * @param taskId identificador de la tarea
-     * @param userId identificador del usuario
-     * @return tarea restaurada
      * @throws ResourceNotFoundException si la tarea no se encuentra en la papelera del usuario
      */
     @Transactional
     public Task restoreTask(Long taskId, Long userId) {
         Task task = taskRepository.findById(taskId)
-                // Verificamos que la tarea pertenece al usuario y está en la papelera
                 .filter(t -> t.getUser().getId().equals(userId) && t.isDeleted())
                 .orElseThrow(() -> new ResourceNotFoundException("Tarea no encontrada en la papelera"));
 
         task.setDeleted(false);
-        task.setDeletedAt(null); // limpiamos la fecha de eliminación
+        task.setDeletedAt(null);
         Task saved = taskRepository.save(task);
 
         activityLogService.log(userId, ActionType.TASK_RESTORED, "TASK", saved.getId(), saved.getTitle());
@@ -529,7 +456,6 @@ public class TaskService {
     @Transactional
     public void purgeExpiredTasks(Long userId, int retentionDays) {
 
-        // Calculamos la fecha límite: tareas eliminadas antes de esta fecha se purgan
         LocalDateTime cutoff = LocalDateTime.now().minusDays(retentionDays);
 
         // Filtramos por userId además de por fecha para no afectar a otros usuarios
@@ -548,9 +474,6 @@ public class TaskService {
 
     /**
      * Elimina definitivamente una tarea de la base de datos y registra el evento.
-     *
-     * @param taskId identificador de la tarea
-     * @param userId identificador del usuario
      */
     @Transactional
     public void deletePermanently(Long taskId, Long userId) {
@@ -572,21 +495,17 @@ public class TaskService {
 
     /**
      * Elimina definitivamente todas las tareas en la papelera del usuario.
-     *
-     * @param userId identificador del usuario
      */
     @Transactional
     public void emptyTrash(Long userId) {
         List<Task> deleted = getDeletedTasksByUser(userId);
 
-        // Eliminamos todas de golpe con deleteAll en lugar de una por una
         taskRepository.deleteAll(deleted);
 
         // Quitamos las dependencias (SEG-8) y los registros de trabajo (SEG-9) de las
         // tareas borradas antes de que su id se reutilice
         taskRepository.deleteOrphanTaskReferences();
 
-        // Registramos cada eliminación en el historial de actividad
         for (Task task : deleted) {
             activityLogService.log(userId, ActionType.TASK_PERMANENTLY_DELETED,
                     "TASK", task.getId(), task.getTitle());
@@ -599,10 +518,6 @@ public class TaskService {
 
     /**
      * Devuelve las tareas predecesoras de las que depende la tarea indicada.
-     *
-     * @param taskId identificador de la tarea
-     * @param userId identificador del usuario
-     * @return lista de tareas predecesoras
      */
     @Transactional(readOnly = true)
     public List<Task> getDependencies(Long taskId, Long userId) {
@@ -619,8 +534,6 @@ public class TaskService {
      *
      * @param taskId      identificador de la tarea dependiente (la que se bloquea)
      * @param dependsOnId identificador de la tarea predecesora (la que debe completarse)
-     * @param userId      identificador del usuario
-     * @return tarea actualizada
      * @throws BusinessException si se crearía un ciclo o la tarea ya depende de sí misma
      */
     @Transactional
@@ -636,7 +549,6 @@ public class TaskService {
             throw new BusinessException("No tienes permisos para gestionar estas tareas");
         }
 
-        // Verificamos que no se crea un ciclo antes de añadir la dependencia
         if (wouldCreateCycle(taskId, dependsOn)) {
             throw new BusinessException("No se puede añadir esta dependencia porque crearía un ciclo");
         }
@@ -655,8 +567,6 @@ public class TaskService {
      *
      * @param taskId      identificador de la tarea dependiente
      * @param dependsOnId identificador de la tarea predecesora
-     * @param userId      identificador del usuario
-     * @return tarea actualizada
      */
     @Transactional
     public Task removeDependency(Long taskId, Long dependsOnId, Long userId) {
@@ -683,8 +593,6 @@ public class TaskService {
     /**
      * Busca una tarea por su identificador.
      *
-     * @param taskId identificador de la tarea
-     * @return tarea encontrada
      * @throws ResourceNotFoundException si no existe ninguna tarea con ese identificador
      */
     public Task findById(Long taskId) {
@@ -698,9 +606,7 @@ public class TaskService {
      * <p>Si la tarea existe pero pertenece a otro usuario, responde igual que si
      * no existiera, para no revelar qué identificadores están en uso.</p>
      *
-     * @param taskId identificador de la tarea
      * @param userId identificador del usuario que debe ser su propietario
-     * @return tarea encontrada
      * @throws ResourceNotFoundException si la tarea no existe o no pertenece al usuario
      */
     private Task findOwnedTask(Long taskId, Long userId) {
@@ -714,9 +620,6 @@ public class TaskService {
     /**
      * Indica si la tarea tiene subtareas activas sin terminar.
      * Las subtareas {@code DONE} o {@code CANCELLED} no cuentan como pendientes.
-     *
-     * @param taskId identificador de la tarea padre
-     * @return {@code true} si alguna subtarea activa sigue pendiente
      */
     private boolean hasPendingSubtasks(Long taskId) {
         return taskRepository.existsByParentTaskIdAndStatusNotInAndDeletedFalse(
@@ -726,9 +629,6 @@ public class TaskService {
     /**
      * Devuelve todas las subtareas de una tarea, incluidas las eliminadas.
      * Se usa para cargar el detalle completo de una tarea con su historial.
-     *
-     * @param parentTaskId identificador de la tarea padre
-     * @return lista de todas las subtareas, activas y eliminadas
      */
     public List<Task> getAllSubTasks(Long parentTaskId) {
         return taskRepository.findByParentTaskId(parentTaskId);
@@ -737,9 +637,6 @@ public class TaskService {
     /**
      * Devuelve todas las tareas raíz de un proyecto, incluyendo las eliminadas.
      * Se usa para cargar el historial de actividad completo del proyecto.
-     *
-     * @param projectId identificador del proyecto
-     * @return lista de todas las tareas raíz del proyecto
      */
     public List<Task> getAllTasksByProject(Long projectId) {
         return taskRepository.findByProjectIdAndParentTaskIsNull(projectId);
@@ -748,9 +645,6 @@ public class TaskService {
     /**
      * Devuelve los identificadores de todas las subtareas de las tareas de un proyecto.
      * Delega en una sola query JPQL para evitar el problema N+1.
-     *
-     * @param projectId identificador del proyecto
-     * @return lista de IDs de subtareas del proyecto
      */
     public List<Long> getSubtaskIdsByProject(Long projectId) {
         return taskRepository.findSubtaskIdsByProjectId(projectId);
@@ -763,15 +657,12 @@ public class TaskService {
     /**
      * Marca una tarea y todas sus subtareas como eliminadas de forma recursiva.
      * Establece {@code deleted = true} y {@code deletedAt} con la fecha actual.
-     *
-     * @param task tarea raíz a eliminar (se procesará junto con toda su jerarquía)
      */
     private void softDeleteRecursive(Task task) {
         task.setDeleted(true);
         task.setDeletedAt(LocalDateTime.now());
         taskRepository.save(task);
 
-        // Procesamos recursivamente cada subtarea activa de esta tarea
         List<Task> subTasks = taskRepository
                 .findByParentTaskIdAndDeletedFalse(task.getId());
         for (Task sub : subTasks) {
@@ -787,11 +678,8 @@ public class TaskService {
      * <p>Recorre las subtareas del <b>original</b>, así que las copias recién creadas
      * nunca entran en el recorrido.</p>
      *
-     * @param source tarea original
      * @param parent tarea padre de la copia; {@code null} si es tarea raíz
-     * @param title  título de la copia
      * @param userId identificador del usuario propietario
-     * @return copia persistida
      */
     private Task copyTree(Task source, Task parent, String title, Long userId) {
         Task copy = taskRepository.save(Task.builder()
@@ -830,9 +718,7 @@ public class TaskService {
      * título original para que quepa el sufijo, sin partir un par sustituto UTF-16 y
      * quitando los espacios finales del trozo.</p>
      *
-     * @param title  título original
      * @param suffix sufijo localizado; {@code null} o en blanco para devolver el título tal cual
-     * @return título de la copia
      */
     static String copyTitle(String title, String suffix) {
         if (suffix == null || suffix.isBlank()) {
@@ -859,10 +745,6 @@ public class TaskService {
      * Si durante el recorrido se encuentra {@code taskId}, significa que
      * {@code dependsOn} ya depende de esa tarea y añadir la relación inversa
      * formaría un ciclo.</p>
-     *
-     * @param taskId    identificador de la tarea a la que se quiere añadir la dependencia
-     * @param dependsOn tarea predecesora candidata cuyas dependencias se recorren
-     * @return {@code true} si la relación crearía un ciclo; {@code false} en caso contrario
      */
     private boolean wouldCreateCycle(Long taskId, Task dependsOn) {
         Set<Long> visited = new HashSet<>();

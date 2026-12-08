@@ -104,7 +104,6 @@ public class DataTransferService {
     /**
      * Exporta los datos activos del usuario como JSON.
      *
-     * @param userId identificador del usuario
      * @return bytes del JSON en UTF-8
      */
     @Transactional(readOnly = true)
@@ -119,7 +118,6 @@ public class DataTransferService {
     /**
      * Exporta las tareas activas del usuario como CSV.
      *
-     * @param userId  identificador del usuario
      * @param spanish {@code true} para cabeceras en español, separador {@code ;} y coma decimal
      * @return bytes del CSV en UTF-8 con BOM
      */
@@ -249,8 +247,6 @@ public class DataTransferService {
      * transacción mientras llega el cuerpo; solo la escritura de {@link DataImportWriter}
      * es transaccional. Un fichero no válido no escribe nada.</p>
      *
-     * @param userId identificador del usuario que importa
-     * @param body   contenido del fichero
      * @return número de elementos creados
      * @throws BusinessException       si el fichero está vacío o no es válido
      * @throws ResponseStatusException 413 si supera el tamaño máximo

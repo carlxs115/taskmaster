@@ -46,7 +46,6 @@ public class DataTransferController {
      * Descarga los proyectos, tareas, subtareas, registros de trabajo y dependencias
      * activos del usuario en JSON.
      *
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con el JSON como adjunto
      */
     @GetMapping("/export/json")
@@ -62,7 +61,6 @@ public class DataTransferController {
      *
      * @param lang        idioma de las cabeceras y del formato ({@code es} por defecto;
      *                    cualquier valor distinto de {@code en} se trata como español)
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con el CSV como adjunto
      */
     @GetMapping("/export/csv")
@@ -82,8 +80,6 @@ public class DataTransferController {
      * de tamaño: con {@code @RequestBody}, Spring lo leería entero sin límite de tamaño ni de
      * anidamiento antes de llegar al servicio.</p>
      *
-     * @param body        contenido del fichero
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con los elementos creados; 400 si el fichero no es válido; 413 si es
      *         demasiado grande
      */

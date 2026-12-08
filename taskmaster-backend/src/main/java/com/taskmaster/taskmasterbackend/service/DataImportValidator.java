@@ -45,13 +45,10 @@ public class DataImportValidator {
 
     /** Máximo de objetos JSON del fichero, contados antes de mapearlo. */
     static final int MAX_OBJECTS = 200_000;
-    /** Máximo de proyectos. */
     static final int MAX_PROJECTS = 1_000;
     /** Máximo de tareas, subtareas incluidas. */
     static final int MAX_TASKS = 20_000;
-    /** Máximo de registros de trabajo. */
     static final int MAX_WORKLOGS = 100_000;
-    /** Máximo de dependencias. */
     static final int MAX_DEPENDENCIES = 50_000;
     /** Máximo de niveles de subtareas. */
     static final int MAX_DEPTH = 50;
@@ -121,7 +118,6 @@ public class DataImportValidator {
     /**
      * Lee el fichero: preanálisis en streaming y mapeo estricto a {@link DataExportFile}.
      *
-     * @param bytes contenido del fichero
      * @return el fichero leído, todavía sin validar semánticamente
      * @throws BusinessException si no es un JSON válido, es demasiado grande o anidado, o
      *                           tiene propiedades o valores que no corresponden al formato

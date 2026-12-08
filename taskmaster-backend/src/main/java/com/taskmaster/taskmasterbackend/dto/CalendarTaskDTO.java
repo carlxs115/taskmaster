@@ -13,12 +13,6 @@ import java.time.LocalDate;
  * Al ser un {@code record}, es inmutable por diseño y no necesita
  * anotaciones de Lombok.</p>
  *
- * @param id       identificador único de la tarea
- * @param title    título de la tarea
- * @param dueDate  fecha límite de la tarea
- * @param status   estado actual de la tarea
- * @param priority prioridad de la tarea
- *
  * @author Carlos
  */
 public record CalendarTaskDTO(

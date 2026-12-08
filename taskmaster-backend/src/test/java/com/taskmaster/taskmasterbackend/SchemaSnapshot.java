@@ -53,7 +53,6 @@ record SchemaSnapshot(Map<String, Tabla> tablas) {
      * Columna tal como la describe {@code PRAGMA table_info}.
      *
      * @param tipo    tipo declarado, en minúsculas
-     * @param notNull si es {@code not null}
      * @param defecto valor por defecto ({@code null} si no tiene)
      * @param pk      posición en la clave primaria (0 si no forma parte)
      */
@@ -64,7 +63,6 @@ record SchemaSnapshot(Map<String, Tabla> tablas) {
      * Índice de una tabla.
      *
      * @param origen   {@code c} (create index), {@code u} (unique) o {@code pk}
-     * @param unico    si es único
      * @param columnas columnas, en el orden del índice
      * @param nombre   nombre, solo si {@code origen = 'c'}: el de los autoíndices depende del
      *                 orden de las columnas de la tabla
@@ -75,7 +73,6 @@ record SchemaSnapshot(Map<String, Tabla> tablas) {
     /**
      * Lee el esquema de una BD.
      *
-     * @param db fichero de la base de datos
      * @return su estructura
      */
     static SchemaSnapshot of(Path db) throws SQLException {
@@ -95,7 +92,6 @@ record SchemaSnapshot(Map<String, Tabla> tablas) {
      * colapsados y sin espacios junto a paréntesis y comas. Sirve para comprobar que nada
      * ha reescrito una tabla (Hibernate, {@link EnumCheckMigration}).
      *
-     * @param db fichero de la base de datos
      * @return {@code nombre → sql} normalizado
      */
     static Map<String, String> textoTablas(Path db) throws SQLException {

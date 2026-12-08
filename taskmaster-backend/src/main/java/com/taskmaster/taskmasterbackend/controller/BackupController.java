@@ -72,7 +72,6 @@ public class BackupController {
      * <p>El zip temporal se abre con {@code DELETE_ON_CLOSE}: se borra en cuanto Spring
      * termina de enviarlo y cierra el flujo. Los restos que queden los borra el arranque.</p>
      *
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con el zip como adjunto, o 400 si la copia no está disponible
      */
     @GetMapping
@@ -112,7 +111,6 @@ public class BackupController {
      *
      * @param password    contraseña actual para confirmar la operación
      * @param body        contenido del zip
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 202 Accepted con los usuarios de la copia; 400 si la contraseña, las cuentas
      *         o el fichero no son válidos; 413 si es demasiado grande
      */
@@ -131,7 +129,6 @@ public class BackupController {
      * DELETE /api/backup/restore
      * Cancela la restauración pendiente y descarta el aviso de una restauración fallida.
      *
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 204 No Content, o 400 si la copia no está disponible
      */
     @DeleteMapping("/restore")

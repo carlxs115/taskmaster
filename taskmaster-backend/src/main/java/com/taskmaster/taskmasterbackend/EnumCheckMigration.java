@@ -81,7 +81,6 @@ public class EnumCheckMigration {
     private final DataSource dataSource;
 
     /**
-     * @param dataSource           origen de datos de la aplicación
      * @param entityManagerFactory solo fuerza el orden: se crea, con el {@code ddl-auto}, antes que este bean
      */
     public EnumCheckMigration(DataSource dataSource, EntityManagerFactory entityManagerFactory) {

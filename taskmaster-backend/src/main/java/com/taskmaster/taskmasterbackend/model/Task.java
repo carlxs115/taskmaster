@@ -48,22 +48,17 @@ import java.util.Set;
 @AllArgsConstructor
 public class Task {
 
-    /** Identificador único de la tarea, generado automáticamente por la base de datos. */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /**
-     * Título de la tarea. No puede estar vacío.
-     * La validación real se realiza en el DTO de request con {@code @Valid}.
-     */
     @Column(nullable = false)
     @NotBlank(message = "El título de la tarea es obligatorio")
     private String title;
 
     /**
      * Descripción opcional de la tarea.
-     * Máximo 1000 caracteres a nivel de base de datos.
+     * La columna se declara con 1000 caracteres, pero SQLite no hace cumplir ese límite.
      */
     @Column(length = 1000)
     private String description;
@@ -163,7 +158,7 @@ public class Task {
      * en estado {@code DONE} o {@code CANCELLED}.
      *
      * <p>Es el lado propietario de la relación: gestiona la tabla
-     * {@code task_dependencies} creada automáticamente por Hibernate.</p>
+     * {@code task_dependencies}, que crean las migraciones de Flyway.</p>
      */
     @ManyToMany
     @JoinTable(

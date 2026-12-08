@@ -100,9 +100,7 @@ public class PendingRestoreApplier implements ApplicationListener<ApplicationEnv
     /**
      * Aplica la restauración pendiente sobre las rutas indicadas.
      *
-     * @param paths   rutas de la base de datos y de los avatares
      * @param address dirección en la que escuchará el backend ({@code null} o vacía: todas)
-     * @param port    puerto en el que escuchará el backend
      * @param clock   reloj para la marca temporal de {@code restore-previous/}
      */
     void apply(BackupPaths paths, String address, int port, Clock clock) {
@@ -218,16 +216,10 @@ public class PendingRestoreApplier implements ApplicationListener<ApplicationEnv
         log.warn("Restauración aplicada; estado anterior en {}/{}", BackupPaths.PREVIOUS_DIR, previous.getFileName());
     }
 
-    // -------------------------------------------------------------------------
-    // Métodos privados
-    // -------------------------------------------------------------------------
-
     /**
      * Comprueba si el puerto está libre intentando abrir y cerrar un {@link ServerSocket}.
      *
      * @param address dirección de escucha ({@code null} o vacía: todas)
-     * @param port    puerto que se comprueba
-     * @return {@code true} si se pudo enlazar el puerto
      */
     private static boolean isPortFree(String address, int port) {
         try (ServerSocket socket = new ServerSocket()) {
@@ -243,8 +235,6 @@ public class PendingRestoreApplier implements ApplicationListener<ApplicationEnv
 
     /**
      * Borra los temporales de copias y restauraciones que quedaron a medias.
-     *
-     * @param dataDir directorio de datos
      */
     private static void deleteOrphanTemporaries(Path dataDir) {
         try (DirectoryStream<Path> entries = Files.newDirectoryStream(dataDir)) {
@@ -267,7 +257,6 @@ public class PendingRestoreApplier implements ApplicationListener<ApplicationEnv
     /**
      * Cuenta los usuarios de la base de datos actual, abierta en solo lectura.
      *
-     * @param database fichero de la base de datos
      * @return número de usuarios, o 0 si la base de datos no existe o no tiene la tabla
      *         {@code users} (en esos casos no hay cuentas que proteger y se aplica)
      * @throws SQLException ante cualquier otro error (fichero dañado, bloqueado, que no es
@@ -301,7 +290,6 @@ public class PendingRestoreApplier implements ApplicationListener<ApplicationEnv
      * en cuanto la copia está completa, antes de borrar el original: si ese borrado falla a
      * medias, {@link #undo} sigue teniendo la copia entera para completar el original.</p>
      *
-     * @param source origen
      * @param target destino, que no debe existir
      * @param moves  movimientos hechos hasta ahora, en orden
      * @throws IOException si no se puede mover
@@ -314,7 +302,6 @@ public class PendingRestoreApplier implements ApplicationListener<ApplicationEnv
      * Mueve un fichero o directorio; si es un directorio y el destino está en otro
      * sistema de ficheros, lo copia y borra el original.
      *
-     * @param source   origen
      * @param target   destino, que no debe existir
      * @param onPlaced se ejecuta en cuanto el destino está completo (antes de borrar el
      *                 original, si hubo que copiar)
@@ -341,7 +328,6 @@ public class PendingRestoreApplier implements ApplicationListener<ApplicationEnv
     /**
      * Copia un directorio con todo su contenido, sin seguir enlaces simbólicos.
      *
-     * @param source directorio de origen
      * @param target directorio de destino, que no debe existir
      * @throws IOException si falla la copia
      */
@@ -430,8 +416,6 @@ public class PendingRestoreApplier implements ApplicationListener<ApplicationEnv
      * vuelva a intentar en el siguiente arranque, deja el aviso para Ajustes y conserva solo
      * las {@value #FAILED_TO_KEEP} restauraciones fallidas más recientes.
      *
-     * @param paths rutas de trabajo
-     * @param stamp marca temporal
      * @return el directorio renombrado, o {@code null} si no se pudo renombrar
      */
     private static Path markFailed(BackupPaths paths, String stamp) {
@@ -470,8 +454,6 @@ public class PendingRestoreApplier implements ApplicationListener<ApplicationEnv
     /**
      * Conserva solo las {@value #PREVIOUS_TO_KEEP} entradas más recientes de
      * {@code restore-previous/} (la marca {@code AAAAMMDD-HHmmss} se ordena por nombre).
-     *
-     * @param previousRoot directorio {@code restore-previous/}
      */
     private static void pruneOldPrevious(Path previousRoot) {
         List<Path> entries = new ArrayList<>();
@@ -487,8 +469,6 @@ public class PendingRestoreApplier implements ApplicationListener<ApplicationEnv
     /**
      * Conserva solo las {@value #FAILED_TO_KEEP} restauraciones fallidas más recientes
      * ({@code restore-failed-<marca>}); no toca nada con otro nombre.
-     *
-     * @param dataDir directorio de datos
      */
     private static void pruneOldFailed(Path dataDir) {
         List<Path> entries = new ArrayList<>();
@@ -509,9 +489,6 @@ public class PendingRestoreApplier implements ApplicationListener<ApplicationEnv
     /**
      * Borra todas las entradas salvo las {@code keep} más recientes; la marca
      * {@code AAAAMMDD-HHmmss} del nombre se ordena como texto.
-     *
-     * @param entries entradas candidatas
-     * @param keep    número de entradas que se conservan
      */
     private static void deleteAllButNewest(List<Path> entries, int keep) {
         entries.sort((a, b) -> b.getFileName().toString().compareTo(a.getFileName().toString()));

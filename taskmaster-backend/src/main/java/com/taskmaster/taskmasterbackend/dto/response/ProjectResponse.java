@@ -14,14 +14,8 @@ import java.time.LocalDateTime;
  * directamente en la API, ocultando la referencia interna al usuario
  * y la lista de tareas.</p>
  *
- * @param id          identificador único del proyecto
- * @param name        nombre del proyecto
  * @param description descripción opcional del proyecto
- * @param status      estado actual del proyecto
- * @param priority    prioridad del proyecto
- * @param category    categoría del proyecto
  * @param estimatedDuration duración estimada del proyecto en horas, o {@code null} si no se especificó
- * @param createdAt   fecha y hora de creación
  * @param deleted     indica si el proyecto está en la papelera
  * @param deletedAt   fecha y hora en que fue enviado a la papelera, o {@code null} si no lo está
  *

@@ -45,7 +45,6 @@ public class TrashScheduler {
     public void purgeExpiredItems() {
         log.info("Iniciando purga automática de papelera");
 
-        // Procesamos cada usuario con su propio periodo de retención
         userSettingsRepository.findAll().forEach(settings -> {
             Long userId = settings.getUser().getId();
             int days    = settings.getTrashRetentionDays();

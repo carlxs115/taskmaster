@@ -201,10 +201,6 @@ class ActivityLogServiceTest {
         assertThat(activityLogRepository.findById(recienteAjena)).isPresent();
     }
 
-    // -------------------------------------------------------------------------
-    // Auxiliares
-    // -------------------------------------------------------------------------
-
     /** La única entrada del propietario, releída de la BD. */
     private ActivityLog unicaEntrada() {
         em.flush();

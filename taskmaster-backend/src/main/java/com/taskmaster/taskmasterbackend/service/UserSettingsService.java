@@ -29,8 +29,6 @@ public class UserSettingsService {
      * <p>La configuración se crea automáticamente al registrar al usuario,
      * por lo que en condiciones normales siempre existirá.</p>
      *
-     * @param userId identificador del usuario
-     * @return configuración del usuario
      * @throws ResourceNotFoundException si no existe configuración para ese usuario
      */
     public UserSettings getSettingsByUserId(Long userId) {
@@ -45,14 +43,11 @@ public class UserSettingsService {
      * <p>Solo se aceptan los valores 7, 15 o 30 días, que corresponden
      * a las opciones disponibles en la pantalla de ajustes.</p>
      *
-     * @param userId        identificador del usuario
      * @param retentionDays nuevo periodo de retención en días (7, 15 o 30)
-     * @return configuración actualizada
      * @throws BusinessException si el valor no es 7, 15 ni 30
      */
     @Transactional
     public UserSettings updateTrashRetention(Long userId, int retentionDays) {
-        // Validamos que el valor sea uno de los tres permitidos por la interfaz
         if (retentionDays != 7 && retentionDays != 15 && retentionDays != 30) {
             throw new BusinessException("El periodo de retención debe ser 7, 15 o 30 días");
         }
@@ -65,15 +60,11 @@ public class UserSettingsService {
     /**
      * Actualiza el tema visual seleccionado por el usuario.
      * El tema se aplica inmediatamente en el frontend JavaFX al recibir la respuesta.
-     *
-     * @param userId identificador del usuario
-     * @param theme  nuevo tema a aplicar
-     * @return configuración actualizada
      */
     @Transactional
     public UserSettings updateTheme(Long userId, ThemeType theme) {
-        // No validamos el ThemeType porque al ser un enum Java,
-        // Spring ya rechaza valores inválidos en la deserialización JSON
+        // No validamos el ThemeType porque al ser un enum Java, Spring ya rechaza
+        // los valores inválidos al convertir el parámetro de la petición
         UserSettings settings = getSettingsByUserId(userId);
         settings.setTheme(theme);
         return userSettingsRepository.save(settings);
