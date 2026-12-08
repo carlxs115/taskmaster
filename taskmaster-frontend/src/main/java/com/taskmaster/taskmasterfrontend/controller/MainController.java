@@ -1965,7 +1965,7 @@ public class MainController {
             controller.initData(selectedProjectId);
 
             if (selectedCategory != null) {
-                controller.setPreSelectedCategory(selectedCategory);
+                controller.setPreSelectedCategory(TaskStyleHelper.translateCategory(selectedCategory, lm));
             }
 
             controller.setOnTaskCreated(this::reloadTasks);

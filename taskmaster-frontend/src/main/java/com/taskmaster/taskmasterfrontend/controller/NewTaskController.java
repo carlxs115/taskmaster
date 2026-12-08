@@ -312,11 +312,13 @@ public class NewTaskController {
      * Traduce la etiqueta localizada de categoría al código del backend.
      *
      * @param label Etiqueta localizada seleccionada en el combo.
-     * @return Código de categoría ({@code "PERSONAL"}, {@code "ESTUDIOS"} o {@code "TRABAJO"}).
+     * @return Código de categoría ({@code "PERSONAL"}, {@code "ESTUDIOS"} o {@code "TRABAJO"});
+     *         un valor no reconocido se devuelve tal cual para que lo rechace el backend.
      */
     private String categoryToEnum(String label) {
+        if (label.equals(lm.get("category.PERSONAL"))) return "PERSONAL";
         if (label.equals(lm.get("category.ESTUDIOS"))) return "ESTUDIOS";
         if (label.equals(lm.get("category.TRABAJO"))) return "TRABAJO";
-        return "PERSONAL";
+        return label;
     }
 }
