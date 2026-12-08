@@ -60,7 +60,7 @@ public class UserSettingsController {
      * PATCH /api/settings/theme
      * Actualiza el tema visual del usuario autenticado.
      * Spring rechaza automáticamente valores de tema inválidos
-     * al deserializar el enum {@link ThemeType}.
+     * al convertir el parámetro al enum {@link ThemeType}.
      *
      * @return 200 OK con la configuración actualizada
      */
