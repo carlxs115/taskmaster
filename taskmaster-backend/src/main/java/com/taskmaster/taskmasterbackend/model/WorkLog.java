@@ -24,7 +24,6 @@ import java.time.LocalDate;
 @AllArgsConstructor
 public class WorkLog {
 
-    /** Identificador único del registro, generado automáticamente por la base de datos. */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -33,7 +32,6 @@ public class WorkLog {
     @Column(nullable = false)
     private LocalDate date;
 
-    /** Tipo de actividad realizada (desarrollo, diseño, reunión, etc.). */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private ActivityType activityType;

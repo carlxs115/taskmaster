@@ -88,7 +88,7 @@ public class LoginController {
             try {
                 // Spring Security espera el campo "username" aunque sea un email
                 var credentials = new HashMap<String, String>();
-                credentials.put("username", identifier);   // Spring Security espera este key
+                credentials.put("username", identifier);
                 credentials.put("password", password);
 
                 HttpResponse<String> response = AppContext.getInstance()
@@ -247,11 +247,9 @@ public class LoginController {
         if (birthDate.getMonthValue() != today.getMonthValue()
                 || birthDate.getDayOfMonth() != today.getDayOfMonth()) return;
 
-        // Icono de tarta
         FontIcon cakeIcon = new FontIcon(IconCatalog.UI_BIRTHDAY);
         cakeIcon.getStyleClass().add("birthday-dialog-icon");
 
-        // Título y cuerpo
         Label headerLabel = new Label(MessageFormat.format(
                 lm.get("birthday.header"),
                 AppContext.getInstance().getCurrentUsername()));
@@ -262,18 +260,15 @@ public class LoginController {
         messageLabel.getStyleClass().add("birthday-dialog-message");
         messageLabel.setWrapText(true);
 
-        // Botón de cierre con icono
         FontIcon btnIcon = new FontIcon(IconCatalog.ACTION_SAVE);
         Button closeButton = new Button(lm.get("birthday.button"), btnIcon);
         closeButton.getStyleClass().add("primary-button");
 
-        // Layout
         VBox content = new VBox(12, cakeIcon, headerLabel, messageLabel, closeButton);
         content.setAlignment(javafx.geometry.Pos.CENTER);
         content.setPadding(new javafx.geometry.Insets(24));
         content.getStyleClass().add("birthday-dialog-content");
 
-        // Diálogo
         Dialog<Void> dialog = new Dialog<>();
         dialog.setTitle(lm.get("birthday.title"));
         dialog.getDialogPane().setContent(content);
@@ -285,7 +280,6 @@ public class LoginController {
         closeButton.setOnAction(e -> dialog.setResult(null));
         closeButton.setOnAction(e -> { dialog.setResult(null); dialog.close(); });
 
-        // Aplicar el tema activo al DialogPane
         Scene mainScene = ThemeManager.getInstance().getMainScene();
         if (mainScene != null) {
             dialog.getDialogPane().getStylesheets().addAll(mainScene.getStylesheets());
@@ -296,7 +290,7 @@ public class LoginController {
 
     /**
      * Devuelve la URL externa del CSS del tema Amatista.
-     * Usado como tema por defecto en las pantallas de login, registro y seguridad.
+     * Usado como tema por defecto en las pantallas de login y registro.
      *
      * @return URL externa del fichero CSS, o {@code null} si no se encuentra
      */
@@ -308,8 +302,6 @@ public class LoginController {
 
     /**
      * Muestra un mensaje de error en la etiqueta de error de la pantalla.
-     *
-     * @param message Mensaje de error a mostrar.
      */
     private void showError(String message) {
         errorLabel.setText(message);

@@ -109,10 +109,6 @@ class UserSettingsServiceTest {
         verify(userSettingsRepository, never()).save(any());
     }
 
-    // -------------------------------------------------------------------------
-    // Auxiliares
-    // -------------------------------------------------------------------------
-
     private UserSettings existente() {
         UserSettings configuracion = UserSettings.builder().build();
         when(userSettingsRepository.findByUserId(USER_ID)).thenReturn(Optional.of(configuracion));

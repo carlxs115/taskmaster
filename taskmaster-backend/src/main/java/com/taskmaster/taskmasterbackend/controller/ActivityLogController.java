@@ -20,7 +20,7 @@ import java.util.List;
  *
  * <p>Todos los endpoints requieren autenticación. El usuario autenticado
  * solo puede consultar su propio historial, ya que el {@code userId}
- * se extrae siempre del token de autenticación, nunca del request.</p>
+ * se extrae siempre del usuario autenticado, nunca del request.</p>
  *
  * @author Carlos
  */
@@ -37,7 +37,6 @@ public class ActivityLogController {
      * Devuelve el historial de actividad del usuario autenticado,
      * excluyendo los eventos de autenticación (login/logout).
      *
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con la lista de registros de actividad
      */
     @GetMapping("/activity-log")
@@ -58,7 +57,6 @@ public class ActivityLogController {
      * (LOGIN, LOGOUT y PASSWORD_CHANGED).
      * Se usa en la sección de seguridad del perfil.
      *
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con la lista de registros de acceso
      */
     @GetMapping("/access-log")
@@ -76,12 +74,10 @@ public class ActivityLogController {
     /**
      * GET /api/activity-log/entity?entityType=TASK&entityId=5
      * Devuelve el historial de actividad de una entidad concreta.
-     * El userId se extrae del token para garantizar que solo se devuelven
-     * registros del usuario autenticado.
+     * El userId se extrae del usuario autenticado para garantizar que solo se devuelven
+     * sus propios registros.
      *
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @param entityType  tipo de entidad ({@code "TASK"}, {@code "PROJECT"}, etc.)
-     * @param entityId    identificador de la entidad
      * @return 200 OK con la lista de registros de actividad de esa entidad
      */
     @GetMapping("/activity-log/entity")
@@ -103,8 +99,6 @@ public class ActivityLogController {
      * Devuelve el historial de actividad para una lista de entidades del mismo tipo.
      * Si {@code entityIds} está vacía, el servicio devuelve una lista vacía sin consultar BD.
      *
-     * @param userDetails usuario autenticado inyectado por Spring Security
-     * @param entityType  tipo de entidad
      * @param entityIds   lista de identificadores separados por coma
      * @return 200 OK con la lista de registros de actividad
      */
@@ -122,16 +116,9 @@ public class ActivityLogController {
         return ResponseEntity.ok(entries);
     }
 
-    // -------------------------------------------------------------------------
-    // Métodos privados
-    // -------------------------------------------------------------------------
-
     /**
      * Convierte una entidad {@link ActivityLog} a su DTO para la respuesta JSON.
      * El DTO omite la referencia al usuario para no exponer datos innecesarios.
-     *
-     * @param activityLog entidad a convertir
-     * @return DTO con los datos del registro
      */
     private ActivityLogDTO toDTO(ActivityLog activityLog) {
         return ActivityLogDTO.builder()

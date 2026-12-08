@@ -11,7 +11,6 @@
       HBox.hgrow="ALWAYS"
       styleClass="profile-root">
 
-    <!-- Cabecera -->
     <HBox styleClass="profile-header" alignment="CENTER_LEFT" spacing="10">
         <FontIcon iconLiteral="fas-info-circle" styleClass="about-header-icon"/>
         <Label text="%about.title" styleClass="profile-header-title"/>
@@ -38,7 +37,6 @@
                            maxWidth="400"/>
                 </VBox>
 
-                <!-- Tarjeta principal -->
                 <VBox styleClass="card"
                       style="-fx-min-width: 340px; -fx-max-width: 640px;">
 
@@ -80,7 +78,6 @@
                     </VBox>
                 </VBox>
 
-                <!-- Pie -->
                 <Label fx:id="copyrightLabel" styleClass="about-copyright"
                        alignment="CENTER" maxWidth="Infinity"/>
             </VBox>

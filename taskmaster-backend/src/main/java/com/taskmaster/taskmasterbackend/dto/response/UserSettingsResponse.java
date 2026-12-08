@@ -10,7 +10,6 @@ import com.taskmaster.taskmasterbackend.model.enums.ThemeType;
  * o la referencia al usuario.</p>
  *
  * @param trashRetentionDays días de retención configurados para la papelera (7, 15 o 30)
- * @param theme              tema visual seleccionado por el usuario
  *
  * @author Carlos
  */

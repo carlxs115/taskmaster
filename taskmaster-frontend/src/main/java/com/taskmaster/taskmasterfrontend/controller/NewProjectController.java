@@ -47,8 +47,6 @@ public class NewProjectController {
 
     /**
      * Registra el callback que se ejecutará tras crear el proyecto correctamente.
-     *
-     * @param callback Acción a ejecutar al completar la creación.
      */
     public void setOnProjectCreated(Runnable callback) {
         this.onProjectCreated = callback;
@@ -154,8 +152,6 @@ public class NewProjectController {
      * <p>Devuelve {@code null} si el campo está vacío (el campo es opcional).
      * Muestra un error y devuelve {@code null} si el valor no es numérico
      * o es inferior al mínimo permitido (0.1 horas).</p>
-     *
-     * @return duración estimada como {@link BigDecimal}, o {@code null} si el campo está vacío
      */
     private BigDecimal parseEstimatedDuration() {
         String text = estimatedDurationField.getText().trim();
@@ -173,17 +169,12 @@ public class NewProjectController {
         }
     }
 
-    /**
-     * Cierra el diálogo actual.
-     */
     private void closeDialog() {
         nameField.getScene().getWindow().hide();
     }
 
     /**
      * Muestra un mensaje de error en la etiqueta de error del formulario.
-     *
-     * @param message Mensaje de error a mostrar.
      */
     private void showError(String message) {
         errorLabel.setText(message);

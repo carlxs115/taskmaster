@@ -21,7 +21,7 @@ import java.io.IOException;
  *
  * <p>Todos los endpoints requieren autenticación. El usuario autenticado
  * solo puede acceder y modificar sus propios datos, ya que el {@code userId}
- * se extrae siempre del token de autenticación, nunca del request.</p>
+ * se extrae siempre del usuario autenticado, nunca del request.</p>
  *
  * @author Carlos
  */
@@ -41,9 +41,6 @@ public class UserController {
     /**
      * GET /api/users/me
      * Devuelve los datos del usuario autenticado.
-     *
-     * @param userDetails usuario autenticado inyectado por Spring Security
-     * @return datos del usuario
      */
     @GetMapping("/me")
     public ResponseEntity<UserResponse> getProfile(
@@ -59,7 +56,6 @@ public class UserController {
      * (total de tareas, completadas, pendientes, tasa de completado, etc.) y la
      * desviación entre horas estimadas y registradas.
      *
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con las estadísticas del usuario
      */
     @GetMapping("/stats")
@@ -79,7 +75,6 @@ public class UserController {
      * Espera un fichero multipart con la clave {@code "file"}.
      * Si ya tenía avatar, el fichero anterior se elimina del disco.
      *
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @param file        fichero de imagen (PNG o JPEG, máximo 2 MB)
      * @return 200 OK con los datos del usuario actualizados
      * @throws IOException si ocurre un error al guardar el fichero en disco
@@ -89,7 +84,6 @@ public class UserController {
             @AuthenticationPrincipal UserDetails userDetails,
             @RequestParam("file") MultipartFile file) throws IOException {
         Long userId = securityUtils.getUserId(userDetails);
-        // uploadAvatar devuelve el usuario ya actualizado con el nuevo avatarPath
         User user = avatarService.uploadAvatar(userId, file);
         return ResponseEntity.ok(toUserResponse(user));
     }
@@ -98,7 +92,6 @@ public class UserController {
      * GET /api/users/me/avatar
      * Devuelve la foto de perfil del usuario autenticado como bytes binarios.
      *
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con la imagen, o 404 si el usuario no tiene avatar
      * @throws IOException si ocurre un error al leer el fichero del disco
      */
@@ -114,7 +107,6 @@ public class UserController {
      * Elimina la foto de perfil del usuario autenticado del disco y de la base de datos.
      * El frontend volverá a mostrar las iniciales del usuario como placeholder.
      *
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 204 No Content
      */
     @DeleteMapping("/me/avatar")
@@ -134,7 +126,6 @@ public class UserController {
      * Incluye la cabecera {@code Cache-Control: no-cache} para que el cliente
      * siempre pida la imagen actualizada tras una subida.
      *
-     * @param userId identificador del usuario
      * @return 200 OK con la imagen y su Content-Type, o 404 si no tiene avatar
      * @throws IOException si ocurre un error al leer el fichero del disco
      */
@@ -157,9 +148,6 @@ public class UserController {
      * Convierte una entidad {@link User} al DTO de respuesta {@link UserResponse}.
      * Centraliza la construcción para evitar duplicar el builder en cada endpoint.
      * La contraseña nunca se incluye en la respuesta.
-     *
-     * @param user entidad usuario a convertir
-     * @return DTO con los datos del usuario listos para serializar a JSON
      */
     private UserResponse toUserResponse(User user) {
         return UserResponse.builder()

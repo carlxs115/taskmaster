@@ -65,22 +65,16 @@ public class GlobalExceptionHandler {
      * }
      * </pre>
      *
-     * @param ex excepción de validación lanzada automáticamente por Spring
      * @return 400 Bad Request con los errores detallados por campo
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> handleValidationErrors(MethodArgumentNotValidException ex) {
 
-        // Recorremos todos los errores de campo y los agrupamos en un mapa:
-        //   clave = nombre del campo que falló (p.ej. "title")
-        //   valor = mensaje de la anotación @NotBlank, @NotNull, etc. (p.ej. "No puede estar vacío")
-        // Así el frontend puede resaltar exactamente el campo problemático
         Map<String, String> fieldErrors = new HashMap<>();
         for (FieldError error : ex.getBindingResult().getFieldErrors()) {
             fieldErrors.put(error.getField(), error.getDefaultMessage());
         }
 
-        // Construimos la respuesta base y le añadimos el detalle de campos
         Map<String, Object> response = buildResponse(HttpStatus.BAD_REQUEST, "Error de validación");
         response.put("fields", fieldErrors);
 
@@ -91,7 +85,6 @@ public class GlobalExceptionHandler {
      * Captura excepciones {@link ResourceNotFoundException}, lanzadas cuando
      * no se encuentra una entidad en la base de datos (p.ej. tarea o proyecto inexistente).
      *
-     * @param ex excepción con el mensaje descriptivo del recurso no encontrado
      * @return 404 Not Found con el mensaje de la excepción
      */
     @ExceptionHandler(ResourceNotFoundException.class)
@@ -110,7 +103,6 @@ public class GlobalExceptionHandler {
      * <p>El mensaje se expone al cliente porque siempre lo construimos nosotros,
      * por ejemplo: "No puedes completar una tarea con subtareas pendientes".</p>
      *
-     * @param ex excepción de negocio con mensaje controlado
      * @return 400 Bad Request con el mensaje descriptivo del error
      */
     @ExceptionHandler(BusinessException.class)
@@ -129,7 +121,6 @@ public class GlobalExceptionHandler {
      * <p>Son errores del cliente, así que no deben caer en el 500 de
      * {@link #handleRuntimeException}. No se expone el mensaje original.</p>
      *
-     * @param ex excepción de lectura del cuerpo o de conversión de tipo
      * @return 400 Bad Request con mensaje genérico
      */
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
@@ -152,7 +143,6 @@ public class GlobalExceptionHandler {
      * puede contener nombres de tablas SQL, rutas internas u otra información sensible.
      * El error real se loguea en el servidor para diagnóstico.</p>
      *
-     * @param ex excepción de runtime inesperada
      * @return 500 Internal Server Error con mensaje genérico, o el código de la {@link ErrorResponse}
      */
     @ExceptionHandler(RuntimeException.class)
@@ -180,7 +170,6 @@ public class GlobalExceptionHandler {
      * <p><b>Seguridad:</b> igual que en {@link #handleRuntimeException}, nunca
      * se expone el mensaje original al cliente.</p>
      *
-     * @param ex excepción inesperada no controlada
      * @return 500 Internal Server Error con mensaje genérico, o el código de la {@link ErrorResponse}
      */
     @ExceptionHandler(Exception.class)
@@ -190,7 +179,6 @@ public class GlobalExceptionHandler {
             return handleFrameworkError(errorResponse, ex);
         }
 
-        // Logueamos internamente con stack trace completo para diagnóstico
         log.error("Excepción no controlada: {}", ex.getMessage(), ex);
 
         Map<String, Object> response = buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, "Error interno del servidor");
@@ -207,7 +195,6 @@ public class GlobalExceptionHandler {
      *
      * @param errorResponse la excepción vista como {@link ErrorResponse}
      * @param ex            la misma excepción, para el log
-     * @return respuesta con el código de la excepción y mensaje genérico
      */
     private ResponseEntity<Map<String, Object>> handleFrameworkError(ErrorResponse errorResponse, Exception ex) {
         HttpStatusCode statusCode = errorResponse.getStatusCode();
@@ -234,15 +221,11 @@ public class GlobalExceptionHandler {
     /**
      * Construye la estructura base común a todas las respuestas de error:
      * timestamp, código HTTP numérico y mensaje descriptivo.
-     *
-     * @param status  código HTTP de la respuesta
-     * @param message mensaje de error a incluir en el JSON
-     * @return mapa con los campos base listos para serializar a JSON
      */
     private Map<String, Object> buildResponse(HttpStatusCode status, String message) {
         Map<String, Object> response = new HashMap<>();
-        response.put("timestamp", LocalDateTime.now());   // momento exacto del error
-        response.put("status", status.value());           // código numérico: 400, 404, 500…
+        response.put("timestamp", LocalDateTime.now());
+        response.put("status", status.value());
         response.put("error", message);
         return response;
     }

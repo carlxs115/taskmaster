@@ -37,8 +37,6 @@ public class TaskmasterApplication {
 	 *
 	 * <p>Registra {@link PendingRestoreApplier}, que aplica la restauración de una copia
 	 * de seguridad pendiente antes de que se abra la base de datos.</p>
-	 *
-	 * @param args argumentos de línea de comandos
 	 */
 	public static void main(String[] args) {
 		// Creamos el directorio de datos antes de que Spring arranque,

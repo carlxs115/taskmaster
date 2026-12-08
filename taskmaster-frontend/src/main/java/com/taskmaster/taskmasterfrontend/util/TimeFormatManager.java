@@ -28,7 +28,6 @@ public class TimeFormatManager {
 
     private static final Logger log = LoggerFactory.getLogger(TimeFormatManager.class);
 
-    /** Formatos de hora disponibles para el usuario. */
     public enum TimeFormat {
         /** Detecta automáticamente el convenio del sistema operativo. */
         SYSTEM,
@@ -60,26 +59,17 @@ public class TimeFormatManager {
 
     /**
      * Devuelve la instancia única del singleton, creándola si aún no existe.
-     *
-     * @return instancia global de {@link TimeFormatManager}
      */
     public static TimeFormatManager getInstance() {
         if (instance == null) instance = new TimeFormatManager();
         return instance;
     }
 
-    /**
-     * Devuelve el formato de hora actualmente activo.
-     *
-     * @return formato activo
-     */
     public TimeFormat getCurrentFormat() { return currentFormat; }
 
     /**
      * Establece un nuevo formato de hora y lo persiste en
      * {@link java.util.prefs.Preferences} para que se mantenga entre sesiones.
-     *
-     * @param format formato a aplicar y guardar
      */
     public void setFormat(TimeFormat format) {
         this.currentFormat = format;
@@ -90,14 +80,11 @@ public class TimeFormatManager {
      * Devuelve el {@link DateTimeFormatter} correspondiente al formato activo.
      * En modo {@link TimeFormat#SYSTEM}, detecta si el sistema usa convenio
      * de 12 o 24 horas y aplica el patrón correspondiente.
-     *
-     * @return formateador de hora listo para usar
      */
     public DateTimeFormatter getFormatter() {
         return switch (currentFormat) {
             case H24    -> DateTimeFormatter.ofPattern("HH:mm");
             case H12    -> DateTimeFormatter.ofPattern("hh:mm a");
-            // En modo SYSTEM delegamos la detección al sistema operativo
             case SYSTEM -> isSystemUsing12h()
                     ? DateTimeFormatter.ofPattern("hh:mm a")
                     : DateTimeFormatter.ofPattern("HH:mm");
@@ -115,10 +102,6 @@ public class TimeFormatManager {
         return time.format(getFormatter());
     }
 
-    // -------------------------------------------------------------------------
-    // Métodos privados
-    // -------------------------------------------------------------------------
-
     /**
      * Detecta si el sistema operativo usa la convención de 12 horas
      * inspeccionando el patrón del {@link SimpleDateFormat} por defecto.
@@ -135,7 +118,6 @@ public class TimeFormatManager {
                     DateFormat.SHORT, Locale.getDefault());
             if (df instanceof SimpleDateFormat sdf) {
                 String pattern = sdf.toPattern();
-                // 'h' minúscula = 12 horas, 'H' mayúscula = 24 horas
                 return pattern.contains("h") && !pattern.contains("H");
             }
         } catch (Exception e) {

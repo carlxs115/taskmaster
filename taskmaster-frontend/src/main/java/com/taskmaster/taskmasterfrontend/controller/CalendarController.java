@@ -82,8 +82,6 @@ public class CalendarController {
 
     /**
      * Registra el callback que se ejecutará al cerrar el calendario.
-     *
-     * @param onClose acción a ejecutar al cerrar
      */
     public void setOnClose(Runnable onClose) {
         this.onClose = onClose;
@@ -321,7 +319,6 @@ public class CalendarController {
         int year  = currentMonth.getYear();
         int month = currentMonth.getMonthValue();
 
-        // Capitalizamos el nombre del mes para mostrarlo en la cabecera
         Locale locale = lm.getBundle().getLocale();
         String monthName = currentMonth.getMonth().getDisplayName(TextStyle.FULL, locale);
         monthYearLabel.setText(
@@ -363,7 +360,6 @@ public class CalendarController {
         calendarGrid.getChildren().clear();
         calendarGrid.getRowConstraints().clear();
 
-        // Fila 0: cabecera con los nombres cortos de los días localizados
         RowConstraints headerRow = new RowConstraints(32);
         calendarGrid.getRowConstraints().add(headerRow);
 
@@ -387,7 +383,6 @@ public class CalendarController {
             }
         }
 
-        // Calculamos el desplazamiento inicial según el día de la semana del día 1
         LocalDate first   = currentMonth.atDay(1);
         int startDow      = first.getDayOfWeek().getValue() - 1; // 0 = Lunes
         int daysInMonth   = currentMonth.lengthOfMonth();
@@ -421,8 +416,6 @@ public class CalendarController {
      *
      * @param day      número del día del mes (1-31)
      * @param today    fecha actual para detectar el día de hoy
-     * @param dayTasks lista de tareas con fecha límite ese día
-     * @return {@link VBox} con el contenido visual de la celda
      */
     private VBox buildDayCell(int day, LocalDate today, List<JsonNode> dayTasks) {
         VBox cell = new VBox(3);
@@ -437,7 +430,6 @@ public class CalendarController {
         dayNum.getStyleClass().add(isToday ? "cal-day-num-today" : "cal-day-num");
         cell.getChildren().add(dayNum);
 
-        // Mostramos máximo 3 chips y un indicador de cuántos más hay
         int max = 3;
         for (int i = 0; i < Math.min(dayTasks.size(), max); i++) {
             cell.getChildren().add(buildTaskChip(dayTasks.get(i)));
@@ -464,9 +456,6 @@ public class CalendarController {
      * <p>El chip muestra el identificador y el título truncado. Recibe la clase
      * CSS {@code cal-chip-{status}} para diferenciar el borde según el estado.
      * Al hacer clic invoca {@code onOpenTask} para navegar al detalle.</p>
-     *
-     * @param task nodo JSON con los datos de la tarea
-     * @return {@link Label} configurado como chip interactivo
      */
     private Label buildTaskChip(JsonNode task) {
         String title  = task.get("title").asText();
@@ -493,7 +482,6 @@ public class CalendarController {
      * al hacer clic fuera de él. Hereda los estilos CSS del scene principal
      * para que el tema se aplique correctamente.</p>
      *
-     * @param anchor   nodo desde el que se ancla el popup
      * @param dayTasks lista completa de tareas del día
      */
     private void showOverflowPopup(Node anchor, List<JsonNode> dayTasks) {
@@ -505,7 +493,6 @@ public class CalendarController {
         content.getStyleClass().add("cal-overflow-popup");
         content.setPadding(new Insets(10, 12, 10, 12));
 
-        // Cabecera con la fecha del día
         String dueDateStr = dayTasks.getFirst().get("dueDate").asText().substring(0, 10);
         LocalDate date    = LocalDate.parse(dueDateStr);
         Locale locale     = lm.getBundle().getLocale();
@@ -529,13 +516,11 @@ public class CalendarController {
 
         popup.getContent().add(content);
 
-        // Heredamos el CSS del scene principal para mantener el tema activo
         Scene anchorScene = anchor.getScene();
         if (anchorScene != null) {
             content.getStylesheets().addAll(anchorScene.getStylesheets());
         }
 
-        // Mostramos el popup justo debajo del nodo que lo disparó
         Bounds bounds = anchor.localToScreen(anchor.getBoundsInLocal());
         if (bounds != null) {
             popup.show(anchor.getScene().getWindow(), bounds.getMinX(), bounds.getMaxY() + 4);

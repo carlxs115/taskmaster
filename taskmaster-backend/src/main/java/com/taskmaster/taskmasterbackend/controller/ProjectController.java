@@ -22,7 +22,7 @@ import java.util.List;
  *
  * <p>Todos los endpoints requieren autenticación. El usuario autenticado
  * solo puede acceder y modificar sus propios proyectos, ya que el
- * {@code userId} se extrae siempre del token de autenticación.</p>
+ * {@code userId} se extrae siempre del usuario autenticado.</p>
  *
  * @author Carlos
  */
@@ -42,7 +42,6 @@ public class ProjectController {
      * GET /api/projects
      * Devuelve todos los proyectos activos (no eliminados) del usuario autenticado.
      *
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con la lista de proyectos activos
      */
     @GetMapping
@@ -62,7 +61,6 @@ public class ProjectController {
      * GET /api/projects/trash
      * Devuelve los proyectos en la papelera del usuario autenticado.
      *
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con la lista de proyectos eliminados
      */
     @GetMapping("/trash")
@@ -83,8 +81,6 @@ public class ProjectController {
      * Devuelve un proyecto concreto del usuario autenticado.
      * Valida que el proyecto pertenece al usuario antes de devolverlo.
      *
-     * @param id          identificador del proyecto
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con el proyecto encontrado
      */
     @GetMapping("/{id}")
@@ -108,12 +104,9 @@ public class ProjectController {
      * Si no se especifican estado o prioridad, el servicio aplica
      * los valores por defecto ({@code TODO} y {@code MEDIUM}).
      *
-     * @param name        nombre del proyecto
      * @param description descripción opcional
-     * @param category    categoría del proyecto
      * @param status      estado inicial (opcional, por defecto {@code TODO})
      * @param priority    prioridad inicial (opcional, por defecto {@code MEDIUM})
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 201 Created con el proyecto creado
      */
     @PostMapping
@@ -137,13 +130,9 @@ public class ProjectController {
      * Actualiza los datos de un proyecto del usuario autenticado.
      * Valida que el proyecto pertenece al usuario antes de modificarlo.
      *
-     * @param id          identificador del proyecto
-     * @param name        nuevo nombre
      * @param description nueva descripción (opcional)
-     * @param category    nueva categoría
      * @param status      nuevo estado (opcional)
      * @param priority    nueva prioridad (opcional)
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con el proyecto actualizado
      */
     @PutMapping("/{id}")
@@ -173,8 +162,6 @@ public class ProjectController {
      * El proyecto no se elimina físicamente hasta que se vacíe la papelera
      * o expire el periodo de retención configurado.
      *
-     * @param id          identificador del proyecto
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 204 No Content
      */
     @DeleteMapping("/{id}")
@@ -191,8 +178,6 @@ public class ProjectController {
      * PUT /api/projects/{id}/restore
      * Restaura un proyecto desde la papelera, limpiando su fecha de eliminación.
      *
-     * @param id          identificador del proyecto
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con el proyecto restaurado
      */
     @PutMapping("/{id}/restore")
@@ -209,8 +194,6 @@ public class ProjectController {
      * Elimina definitivamente un proyecto de la base de datos.
      * Operación irreversible: no se puede deshacer.
      *
-     * @param id          identificador del proyecto
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 204 No Content
      */
     @DeleteMapping("/{id}/permanent")
@@ -228,7 +211,6 @@ public class ProjectController {
      * Elimina permanentemente todos los proyectos en la papelera del usuario.
      * Operación irreversible: vacía la papelera completa.
      *
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 204 No Content
      */
     @DeleteMapping("/trash/empty")
@@ -248,9 +230,6 @@ public class ProjectController {
      * Convierte una entidad {@link Project} al DTO de respuesta {@link ProjectResponse}.
      * Omite la referencia interna al usuario y la lista de tareas para no
      * exponer datos innecesarios ni causar referencias circulares en la serialización.
-     *
-     * @param project entidad proyecto a convertir
-     * @return DTO con los datos del proyecto listos para serializar a JSON
      */
     private ProjectResponse toResponse(Project project) {
         return new ProjectResponse(

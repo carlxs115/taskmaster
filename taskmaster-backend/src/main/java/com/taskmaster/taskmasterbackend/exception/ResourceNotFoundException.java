@@ -23,7 +23,6 @@ import java.io.Serial;
 @ResponseStatus(HttpStatus.NOT_FOUND)
 public class ResourceNotFoundException extends RuntimeException {
 
-    // Necesario para la serialización correcta de excepciones en Java
     @Serial
     private static final long serialVersionUID = 1L;
 

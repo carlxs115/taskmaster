@@ -34,11 +34,9 @@ public class ThemeManager {
     // Singleton eager — thread-safe por garantía de la JVM
     private static final ThemeManager INSTANCE = new ThemeManager();
 
-    /** Ruta al fichero de configuración local donde se persiste la preferencia de tema. */
     private static final String CONFIG_PATH =
             System.getProperty("user.home") + "/.taskmaster/config.properties";
 
-    /** Ruta base dentro del classpath donde se ubican los ficheros CSS de los temas. */
     private static final String CSS_BASE =
             "/com/taskmaster/taskmasterfrontend/themes/";
 
@@ -57,15 +55,11 @@ public class ThemeManager {
             Theme.LUZ
     );
 
-    /** Propiedad observable que almacena el tema actualmente activo. */
     private final ObjectProperty<Theme> currentTheme = new SimpleObjectProperty<>();
 
     /** Scene principal de la aplicación sobre el que se aplican los estilos. */
     private Scene mainScene;
 
-    /**
-     * Enumeración de los temas visuales disponibles en la aplicación.
-     */
     public enum Theme {
         AMATISTA,
         AMATISTA_DARK,
@@ -90,11 +84,6 @@ public class ThemeManager {
         currentTheme.set(loadThemePreference());
     }
 
-    /**
-     * Devuelve la instancia única del {@code ThemeManager}.
-     *
-     * @return instancia singleton
-     */
     public static ThemeManager getInstance() {
         return INSTANCE;
     }
@@ -120,8 +109,6 @@ public class ThemeManager {
      * Siempre carga primero el CSS base (Amatista) con las variables globales
      * y luego, si el tema es distinto, añade el CSS específico del tema encima
      * para sobreescribir solo las variables que cambian.
-     *
-     * @param theme el tema a aplicar
      */
     public void applyTheme(Theme theme) {
         currentTheme.set(theme);
@@ -131,7 +118,6 @@ public class ThemeManager {
 
         mainScene.getStylesheets().clear();
 
-        // Cargamos el CSS base (Amatista) que define todas las variables CSS globales
         var baseResource = getClass().getResource(CSS_BASE + "theme-amatista.css");
         if (baseResource != null) {
             mainScene.getStylesheets().add(baseResource.toExternalForm());
@@ -140,7 +126,6 @@ public class ThemeManager {
             log.error("No se encontró el CSS base theme-amatista.css");
         }
 
-        // Si el tema elegido no es Amatista, añadimos su CSS encima del base
         if (theme != Theme.AMATISTA) {
             var themeResource = getClass().getResource(CSS_BASE + getCssFileName(theme));
             if (themeResource != null) {
@@ -158,11 +143,6 @@ public class ThemeManager {
     // Consultas del tema activo
     // -------------------------------------------------------------------------
 
-    /**
-     * Devuelve el tema actualmente activo.
-     *
-     * @return tema actual
-     */
     public Theme getCurrentTheme() {
         return currentTheme.get();
     }
@@ -170,8 +150,6 @@ public class ThemeManager {
     /**
      * Devuelve la propiedad observable del tema actual,
      * útil para añadir listeners que reaccionen al cambio de tema.
-     *
-     * @return propiedad observable del tema
      */
     public ObjectProperty<Theme> themeProperty() {
         return currentTheme;
@@ -180,9 +158,7 @@ public class ThemeManager {
     /**
      * Indica si el tema activo tiene fondo oscuro.
      * Se usa para adaptar colores de elementos que no están completamente
-     * controlados por CSS, como el avatar generado dinámicamente.
-     *
-     * @return {@code true} si el tema es oscuro, {@code false} si es claro
+     * controlados por CSS, como los textos secundarios de la pantalla «Acerca de».
      */
     public boolean isDark() {
         return DARK_THEMES.contains(currentTheme.get());
@@ -192,8 +168,6 @@ public class ThemeManager {
      * Devuelve el color de fondo principal de la aplicación según el tema activo,
      * en formato hexadecimal CSS. Se usa para elementos pintados dinámicamente
      * desde Java que no se pueden controlar solo con CSS.
-     *
-     * @return color de fondo en formato {@code "#rrggbb"}
      */
     public String getBgApp() {
         return switch (currentTheme.get()) {
@@ -211,8 +185,6 @@ public class ThemeManager {
     /**
      * Devuelve el nombre del fichero CSS del tema activo, para uso desde
      * los controladores que necesitan aplicar el tema a sus propias escenas.
-     *
-     * @return nombre del fichero CSS del tema actualmente activo
      */
     public String getCssFileNamePublic() {
         return getCssFileName(currentTheme.get());
@@ -232,7 +204,6 @@ public class ThemeManager {
      * Si el valor no coincide con ningún tema conocido, devuelve {@link Theme#AMATISTA}.
      *
      * @param value nombre del tema en texto (insensible a mayúsculas)
-     * @return tema correspondiente, o {@code AMATISTA} si no se reconoce
      */
     public static Theme fromString(String value) {
         try {
@@ -252,15 +223,12 @@ public class ThemeManager {
      * Persiste la preferencia de tema en el fichero de configuración local.
      * Lee las propiedades existentes antes de escribir para no sobreescribir
      * otros valores como el idioma.
-     *
-     * @param theme el tema a guardar
      */
     public void saveThemePreference(Theme theme) {
         try {
             File file = new File(CONFIG_PATH);
             File parentDir = file.getParentFile();
 
-            // Verificamos que el directorio existe o se puede crear
             if (!parentDir.exists() && !parentDir.mkdirs()) {
                 log.error("No se pudo crear el directorio de configuración: {}",
                         parentDir.getAbsolutePath());
@@ -269,7 +237,6 @@ public class ThemeManager {
 
             Properties props = new Properties();
 
-            // Cargamos las propiedades existentes para no perder el idioma u otros ajustes
             if (file.exists()) {
                 try (var in = new FileInputStream(file)) {
                     props.load(in);
@@ -293,8 +260,6 @@ public class ThemeManager {
      * Carga la preferencia de tema desde el fichero de configuración local.
      * Si el fichero no existe o el valor guardado no es válido,
      * devuelve {@link Theme#AMATISTA} como valor por defecto.
-     *
-     * @return tema guardado, o {@code AMATISTA} por defecto
      */
     public Theme loadThemePreference() {
         try {
@@ -323,7 +288,6 @@ public class ThemeManager {
     /**
      * Devuelve el nombre del fichero CSS correspondiente al tema indicado.
      *
-     * @param theme el tema del que se quiere obtener el fichero CSS
      * @return nombre del fichero CSS sin ruta (p.ej. {@code "theme-oceano.css"})
      */
     private String getCssFileName(Theme theme) {

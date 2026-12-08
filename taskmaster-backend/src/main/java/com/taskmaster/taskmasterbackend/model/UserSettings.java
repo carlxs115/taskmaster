@@ -12,7 +12,7 @@ import lombok.*;
  * al registrar un nuevo usuario y se elimina en cascada si el usuario es borrado.</p>
  *
  * <p>La validación de valores permitidos (p.ej. días de retención válidos)
- * se realiza en los DTOs de request, no en esta entidad.</p>
+ * se realiza en {@code UserSettingsService}, no en esta entidad.</p>
  *
  * @author Carlos
  */
@@ -24,7 +24,6 @@ import lombok.*;
 @AllArgsConstructor
 public class UserSettings {
 
-    /** Identificador único de la configuración, generado automáticamente por la base de datos. */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -47,7 +46,7 @@ public class UserSettings {
      *
      * <p>Valores permitidos por la interfaz: 7, 15 o 30 días.
      * La validación de que el valor sea uno de estos tres se realiza
-     * en el DTO de request correspondiente.</p>
+     * en {@code UserSettingsService}.</p>
      *
      * <p>Valor por defecto: 30 días.</p>
      */

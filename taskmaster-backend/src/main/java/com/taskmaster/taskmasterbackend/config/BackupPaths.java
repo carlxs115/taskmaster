@@ -50,7 +50,6 @@ public record BackupPaths(Path database, Path avatarsDir) {
     /** Propiedad con el directorio de avatares (la misma que lee {@link AvatarStorageProperties}). */
     static final String AVATARS_DIR_PROPERTY = "taskmaster.storage.avatars-dir";
 
-    /** Prefijo de las URL JDBC de SQLite. */
     private static final String SQLITE_PREFIX = "jdbc:sqlite:";
 
     /** Nombre del directorio con la restauración pendiente. */
@@ -134,7 +133,6 @@ public record BackupPaths(Path database, Path avatarsDir) {
      * tras {@code ?}. Las bases de datos en memoria o en recursos del classpath
      * (las que empiezan por {@code :}) no tienen fichero que copiar.</p>
      *
-     * @param url URL JDBC configurada
      * @return la ruta absoluta y normalizada, o vacío si no es un fichero SQLite
      */
     static Optional<Path> databasePath(String url) {
@@ -164,7 +162,6 @@ public record BackupPaths(Path database, Path avatarsDir) {
         return database.getParent();
     }
 
-    /** @return directorio con la restauración pendiente */
     public Path pendingDir() {
         return dataDir().resolve(PENDING_DIR);
     }
@@ -187,8 +184,6 @@ public record BackupPaths(Path database, Path avatarsDir) {
     /**
      * Indica si el directorio de avatares cuelga del directorio de datos (y no es él mismo).
      * Si no, la restauración movería avatares fuera de la carpeta de datos y no se ofrece.
-     *
-     * @return {@code true} si el directorio de avatares está dentro del de datos
      */
     public boolean avatarsInDataDir() {
         return avatarsDir.startsWith(dataDir()) && !avatarsDir.equals(dataDir());
@@ -200,7 +195,6 @@ public record BackupPaths(Path database, Path avatarsDir) {
      * <p>No sigue enlaces simbólicos: un enlace dentro del árbol se borra a sí mismo,
      * nunca lo que apunta.</p>
      *
-     * @param path fichero o directorio que se borra
      * @throws IOException si no se puede borrar algún elemento
      */
     public static void deleteRecursively(Path path) throws IOException {

@@ -9,12 +9,6 @@ import java.time.LocalDate;
 /**
  * DTO de respuesta con una tarea del resumen de vencimientos que se muestra al iniciar sesión.
  *
- * @param id          identificador de la tarea
- * @param title       título de la tarea
- * @param dueDate     fecha límite de la tarea
- * @param status      estado actual de la tarea
- * @param priority    prioridad de la tarea
- * @param category    categoría de la tarea
  * @param projectId   identificador del proyecto, o {@code null} en una tarea sin proyecto
  * @param projectName nombre del proyecto, o {@code null} en una tarea sin proyecto
  * @author Carlos

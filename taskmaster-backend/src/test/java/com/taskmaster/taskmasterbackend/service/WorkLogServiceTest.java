@@ -258,10 +258,6 @@ class WorkLogServiceTest {
                 .isEqualByComparingTo(BigDecimal.ZERO);
     }
 
-    // -------------------------------------------------------------------------
-    // Auxiliares
-    // -------------------------------------------------------------------------
-
     private WorkLog registroDelPadre() {
         return workLogRepository.findByTaskId(padre.getId()).get(0);
     }

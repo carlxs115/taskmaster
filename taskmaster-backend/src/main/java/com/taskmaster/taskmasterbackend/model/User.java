@@ -28,8 +28,8 @@ import java.util.List;
 @Table(
         name = "users",
 
-        // Índice en email porque el login permite autenticarse con email,
-        // y UserDetailsServiceImpl hace findByEmail en cada petición autenticada.
+        // Índice en email porque el login permite autenticarse con email:
+        // UserDetailsServiceImpl recurre a findByEmail si no encuentra el username.
         indexes = @Index(name = "idx_users_email", columnList = "email")
 )
 @Data
@@ -38,7 +38,6 @@ import java.util.List;
 @AllArgsConstructor
 public class User {
 
-    /** Identificador único del usuario, generado automáticamente por la base de datos. */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -120,7 +119,7 @@ public class User {
     private List<Task> tasks;
 
     /**
-     * Configuración personal del usuario (tema, idioma, retención de papelera, etc.).
+     * Configuración personal del usuario (tema, retención de papelera, etc.).
      * Se crea automáticamente al registrar el usuario y se elimina en cascada
      * si el usuario es eliminado.
      */
@@ -130,11 +129,6 @@ public class User {
     @EqualsAndHashCode.Exclude
     private UserSettings settings;
 
-    /**
-     * Asigna automáticamente la fecha y hora de registro antes de persistir
-     * la entidad por primera vez. JPA llama a este método automáticamente
-     * gracias a {@code @PrePersist}.
-     */
     @PrePersist
     protected void onCreate(){
 

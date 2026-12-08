@@ -189,10 +189,6 @@ class TaskServiceDependenciesTest {
                 .isInstanceOf(BusinessException.class);
     }
 
-    // -------------------------------------------------------------------------
-    // Auxiliares
-    // -------------------------------------------------------------------------
-
     private void editar(Task task, TaskStatus status) {
         taskService.updateTask(task.getId(), task.getTitle() + " editada", null, status,
                 TaskPriority.MEDIUM, null, null, propietario.getId());

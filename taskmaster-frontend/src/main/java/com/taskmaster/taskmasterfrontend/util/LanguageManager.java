@@ -50,11 +50,6 @@ public class LanguageManager {
         bundle.set(ResourceBundle.getBundle(BUNDLE_BASE, currentLocale));
     }
 
-    /**
-     * Devuelve la instancia única del singleton.
-     *
-     * @return instancia global de {@link LanguageManager}
-     */
     public static LanguageManager getInstance() {
         return INSTANCE;
     }
@@ -63,11 +58,6 @@ public class LanguageManager {
     // Acceso al bundle y locale
     // -------------------------------------------------------------------------
 
-    /**
-     * Devuelve el {@link ResourceBundle} del idioma activo.
-     *
-     * @return bundle de recursos actual
-     */
     public ResourceBundle getBundle() {
         return bundle.get();
     }
@@ -75,8 +65,6 @@ public class LanguageManager {
     /**
      * Devuelve la propiedad observable del bundle, útil para registrar
      * listeners que reaccionen al cambio de idioma en tiempo real.
-     *
-     * @return propiedad observable del {@link ResourceBundle}
      */
     public ObjectProperty<ResourceBundle> bundleProperty() {
         return bundle;
@@ -86,9 +74,6 @@ public class LanguageManager {
      * Devuelve la cadena localizada correspondiente a la clave indicada.
      * Si la clave no existe, devuelve {@code "?<clave>?"} para facilitar
      * la detección de traducciones ausentes durante el desarrollo.
-     *
-     * @param key clave de localización
-     * @return cadena localizada, o {@code "?<clave>?"} si no se encuentra
      */
     public String get(String key) {
         try {
@@ -99,11 +84,6 @@ public class LanguageManager {
         }
     }
 
-    /**
-     * Devuelve el locale actualmente activo.
-     *
-     * @return locale actual
-     */
     public Locale getCurrentLocale() {
         return currentLocale;
     }
@@ -112,19 +92,12 @@ public class LanguageManager {
      * Cambia el idioma activo actualizando el locale y recargando el bundle.
      * Los listeners registrados en {@link #bundleProperty()} serán notificados
      * automáticamente gracias a la propiedad observable.
-     *
-     * @param locale nuevo locale a aplicar
      */
     public void setLocale(Locale locale) {
         currentLocale = locale;
         bundle.set(ResourceBundle.getBundle(BUNDLE_BASE, locale));
     }
 
-    /**
-     * Indica si el idioma activo es el español.
-     *
-     * @return {@code true} si el locale actual es {@code "es"}
-     */
     public boolean isSpanish() {
         return currentLocale.getLanguage().equals("es");
     }
@@ -137,13 +110,10 @@ public class LanguageManager {
      * Persiste la preferencia de idioma en el fichero de configuración local.
      * Lee las propiedades existentes antes de escribir para no sobreescribir
      * otros valores como el tema visual.
-     *
-     * @param locale locale a guardar
      */
     public void saveLocalePreference(Locale locale) {
         try {
             File file = new File(CONFIG_PATH);
-            // Creamos el directorio .taskmaster si no existe y verificamos que se creó
             File parentDir = file.getParentFile();
             if (!parentDir.exists() && !parentDir.mkdirs()) {
                 log.error("No se pudo crear el directorio de configuración: {}", parentDir.getAbsolutePath());
@@ -172,8 +142,6 @@ public class LanguageManager {
     /**
      * Carga la preferencia de idioma desde el fichero de configuración local.
      * Devuelve español por defecto si el fichero no existe o no puede leerse.
-     *
-     * @return locale guardado, o {@code Locale.of("es")} por defecto
      */
     public Locale loadLocalePreference() {
         try {

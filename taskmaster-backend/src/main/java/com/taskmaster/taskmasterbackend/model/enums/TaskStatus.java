@@ -6,14 +6,9 @@ package com.taskmaster.taskmasterbackend.model.enums;
  * @author Carlos
  */
 public enum TaskStatus {
-    /** Pendiente de iniciar. */
     TODO,
-    /** En curso. */
     IN_PROGRESS,
-    /** Completada. */
     DONE,
-    /** Entregada. */
     SUBMITTED,
-    /** Cancelada. */
     CANCELLED
 }

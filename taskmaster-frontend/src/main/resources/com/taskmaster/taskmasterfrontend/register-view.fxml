@@ -7,7 +7,6 @@
 <VBox xmlns:fx="http://javafx.com/fxml"
       fx:controller="com.taskmaster.taskmasterfrontend.controller.RegisterController" styleClass="auth-root">
 
-    <!-- ENCABEZADO OSCURO -->
     <VBox styleClass="auth-header" alignment="CENTER" spacing="8">
         <HBox alignment="CENTER">
             <Label text="Task"   styleClass="auth-title-task"/>
@@ -16,7 +15,6 @@
         <Label text="%register.subtitle" styleClass="auth-subtitle"/>
     </VBox>
 
-    <!-- CUERPO BLANCO -->
     <VBox styleClass="auth-body" spacing="14">
 
         <VBox spacing="8">
@@ -45,16 +43,13 @@
             <Label text="%register.hint.age" styleClass="auth-field-hint"/>
         </VBox>
 
-        <!-- ERROR -->
         <Label fx:id="errorLabel" styleClass="auth-error" visible="false"/>
 
-        <!-- BOTÓN -->
         <Button text="%register.button"
                 onAction="#handleRegister"
                 styleClass="auth-btn"
                 maxWidth="Infinity"/>
 
-        <!-- ENLACE LOGIN -->
         <HBox alignment="CENTER" spacing="5">
             <Label text="%register.has.account" styleClass="auth-link-label"/>
             <Hyperlink text="%register.login.link"

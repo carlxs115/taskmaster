@@ -55,26 +55,17 @@ public class DateFormatManager {
 
     /**
      * Devuelve la instancia única del singleton, creándola si aún no existe.
-     *
-     * @return instancia global de {@link DateFormatManager}
      */
     public static DateFormatManager getInstance() {
         if (instance == null) instance = new DateFormatManager();
         return instance;
     }
 
-    /**
-     * Devuelve el formato de fecha actualmente activo.
-     *
-     * @return formato activo
-     */
     public DateFormat getCurrentFormat() { return currentFormat; }
 
     /**
      * Establece un nuevo formato de fecha y lo persiste en
      * {@link java.util.prefs.Preferences} para que se mantenga entre sesiones.
-     *
-     * @param format formato a aplicar y guardar
      */
     public void setFormat(DateFormat format) {
         this.currentFormat = format;
@@ -85,8 +76,6 @@ public class DateFormatManager {
      * Devuelve el {@link DateTimeFormatter} correspondiente al formato activo,
      * usando el locale del {@link LanguageManager} para formatos con nombre de mes
      * (p.ej. {@code DD_MMM_YYYY} produce "11 mar 2026" en español).
-     *
-     * @return formateador de fecha listo para usar
      */
     public DateTimeFormatter getFormatter() {
         Locale locale = LanguageManager.getInstance().getCurrentLocale();
@@ -114,9 +103,6 @@ public class DateFormatManager {
     /**
      * Devuelve la etiqueta localizada de un formato de fecha para mostrar
      * en el combo de ajustes de la pantalla de configuración.
-     *
-     * @param format formato del que se quiere obtener la etiqueta
-     * @return etiqueta localizada correspondiente al formato
      */
     public static String getLabel(DateFormat format) {
         LanguageManager lm = LanguageManager.getInstance();

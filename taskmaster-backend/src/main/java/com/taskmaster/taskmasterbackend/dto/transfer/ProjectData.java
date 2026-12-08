@@ -12,11 +12,9 @@ import java.util.List;
 /**
  * Proyecto dentro del fichero de exportación e importación de datos.
  *
- * @param name              nombre del proyecto
  * @param description       descripción, o {@code null}
  * @param status            estado; si falta al importar, {@code TODO}
  * @param priority          prioridad; si falta al importar, {@code MEDIUM}
- * @param category          categoría del proyecto
  * @param estimatedDuration duración estimada en horas, o {@code null}
  * @param createdAt         fecha de creación original (informativa; se ignora al importar)
  * @param tasks             tareas raíz del proyecto, con sus subtareas anidadas

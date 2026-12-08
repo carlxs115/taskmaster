@@ -87,7 +87,6 @@ public class RegisterController {
             return;
         }
 
-        // Validamos edad mínima de 14 años
         if (birthDate.isAfter(LocalDate.now().minusYears(14))) {
             showError(lm.get("register.error.age"));
             return;
@@ -106,10 +105,8 @@ public class RegisterController {
 
                 Platform.runLater(() -> {
                     if (response.statusCode() == 201) {
-                        // Registro exitoso: navegamos al login
                         handleGoToLogin();
                     } else {
-                        // Intentamos mostrar el mensaje de error del backend
                         try {
                             JsonNode json = objectMapper.readTree(response.body());
                             String msg = json.has("message")
@@ -158,7 +155,7 @@ public class RegisterController {
 
     /**
      * Devuelve la URL externa del CSS del tema Amatista.
-     * Usado como tema por defecto en las pantallas de login, registro y seguridad.
+     * Usado como tema por defecto en las pantallas de login y registro.
      *
      * @return URL externa del fichero CSS, o {@code null} si no se encuentra
      */
@@ -170,8 +167,6 @@ public class RegisterController {
 
     /**
      * Muestra un mensaje de error en la etiqueta de error de la pantalla.
-     *
-     * @param message Mensaje de error a mostrar.
      */
     private void showError(String message) {
         errorLabel.setText(message);

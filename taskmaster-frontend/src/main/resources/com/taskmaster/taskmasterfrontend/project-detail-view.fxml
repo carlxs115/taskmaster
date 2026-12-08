@@ -30,7 +30,6 @@
                     style="-fx-background-color: transparent; -fx-border-color: transparent;">
             <VBox spacing="16" style="-fx-padding: 20;">
 
-                <!-- Badges -->
                 <HBox spacing="8" alignment="CENTER_LEFT">
                     <Label fx:id="statusBadge"
                            style="-fx-font-size: 11px; -fx-padding: 3 10 3 10;

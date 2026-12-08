@@ -17,15 +17,14 @@ import java.time.LocalDate;
  * aceptable para una app de escritorio monousuario local, donde el proceso
  * está aislado en la máquina del propio usuario.</p>
  *
- * <p><b>Nota de concurrencia:</b> este singleton no es thread-safe por diseño,
- * ya que JavaFX es monohilo y todas las interacciones ocurren en el hilo
- * de la aplicación (JavaFX Application Thread).</p>
+ * <p><b>Nota de concurrencia:</b> este singleton no es thread-safe: no sincroniza
+ * el acceso a sus campos, aunque también se usa desde los hilos secundarios
+ * de los controladores.</p>
  *
  * @author Carlos
  */
 public class AppContext {
 
-    // Instancia única del singleton
     private static AppContext instance;
 
     private final ApiService apiService;
@@ -38,7 +37,7 @@ public class AppContext {
     private boolean hasAvatar;
 
     /**
-     * Constructor privado que inicializa el {@link ApiService}.
+     * Constructor que inicializa el {@link ApiService}.
      * El acceso externo se realiza exclusivamente mediante {@link #getInstance()}.
      */
     public AppContext() {
@@ -47,8 +46,6 @@ public class AppContext {
 
     /**
      * Devuelve la instancia única del singleton, creándola si aún no existe.
-     *
-     * @return instancia global de {@link AppContext}
      */
     public static AppContext getInstance() {
         if (instance == null) {
@@ -57,11 +54,6 @@ public class AppContext {
         return instance;
     }
 
-    /**
-     * Devuelve el {@link ApiService} para realizar peticiones al backend.
-     *
-     * @return instancia del servicio HTTP
-     */
     public ApiService getApiService() {
         return apiService;
     }
@@ -75,11 +67,6 @@ public class AppContext {
         return currentUserId;
     }
 
-    /**
-     * Establece el identificador del usuario autenticado.
-     *
-     * @param currentUserId identificador del usuario
-     */
     public void setCurrentUserId(Long currentUserId) {
         this.currentUserId = currentUserId;
     }
@@ -93,11 +80,6 @@ public class AppContext {
         return currentUsername;
     }
 
-    /**
-     * Establece el nombre de usuario autenticado.
-     *
-     * @param currentUsername nombre de usuario
-     */
     public void setCurrentUsername(String currentUsername) {
         this.currentUsername = currentUsername;
     }
@@ -127,27 +109,15 @@ public class AppContext {
         return currentBirthDate;
     }
 
-    /**
-     * Establece la fecha de nacimiento del usuario autenticado.
-     *
-     * @param birthDate fecha de nacimiento
-     */
     public void setCurrentBirthDate(LocalDate birthDate) {
         this.currentBirthDate = birthDate;
     }
 
     /**
      * Indica si el usuario autenticado tiene una foto de avatar subida.
-     *
-     * @return {@code true} si el usuario tiene avatar
      */
     public boolean hasAvatar() { return hasAvatar; }
 
-    /**
-     * Establece si el usuario autenticado tiene avatar subido.
-     *
-     * @param hasAvatar {@code true} si el usuario tiene avatar
-     */
     public void setHasAvatar(boolean hasAvatar) { this.hasAvatar = hasAvatar; }
 
     /**

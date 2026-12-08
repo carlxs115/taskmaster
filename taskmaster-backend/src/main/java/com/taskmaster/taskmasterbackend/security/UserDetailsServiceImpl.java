@@ -40,14 +40,11 @@ public class UserDetailsServiceImpl implements UserDetailsService {
      * </ul>
      *
      * @param username nombre de usuario o email a buscar (lo que el usuario introdujo)
-     * @return datos del usuario listos para que Spring Security verifique la contraseña
      * @throws UsernameNotFoundException si no existe ningún usuario con ese username o email
      */
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
 
-        // Buscamos primero por username, y si no existe, intentamos por email.
-        // Esto permite al usuario hacer login con cualquiera de los dos campos.
         com.taskmaster.taskmasterbackend.model.User user = userRepository
                 .findByUsername(username)
                 .or(() -> userRepository.findByEmail(username))
@@ -57,9 +54,6 @@ public class UserDetailsServiceImpl implements UserDetailsService {
                 // (ataque de enumeración de usuarios).
                 .orElseThrow(() -> new UsernameNotFoundException("Credenciales inválidas"));
 
-        // Construimos el objeto UserDetails que Spring Security usará internamente.
-        // La contraseña ya viene hasheada con BCrypt desde la base de datos,
-        // Spring Security se encarga de compararla con la recibida en la petición.
         return User.withUsername(user.getUsername())
                 .password(user.getPassword())
                 .roles("USER") // todos los usuarios de TaskMaster tienen el mismo rol

@@ -29,9 +29,6 @@ public final class BackupTestSupport {
     /**
      * Crea una base de datos SQLite con las tablas mínimas de TaskMaster
      * ({@code users}, {@code projects} y {@code tasks}) y los usuarios indicados.
-     *
-     * @param database  fichero que se crea
-     * @param usernames usuarios que se insertan
      */
     public static void createDatabase(Path database, String... usernames) throws SQLException, IOException {
         Files.createDirectories(database.getParent());
@@ -53,7 +50,6 @@ public final class BackupTestSupport {
     /**
      * Ejecuta sentencias SQL sobre una base de datos de test.
      *
-     * @param database fichero de la base de datos
      * @param sql      sentencias que se ejecutan en orden
      */
     public static void execute(Path database, String... sql) throws SQLException {
@@ -70,7 +66,6 @@ public final class BackupTestSupport {
      * terminan en {@code /} se escriben como directorios.
      *
      * @param entries nombre de cada entrada y su contenido
-     * @return bytes del zip
      */
     public static byte[] zip(Map<String, byte[]> entries) throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
@@ -87,7 +82,6 @@ public final class BackupTestSupport {
     /**
      * Lista, relativo a {@code root}, todo lo que hay debajo (ficheros y directorios).
      *
-     * @param root directorio raíz
      * @return rutas relativas con {@code /} como separador, ordenadas
      */
     public static TreeSet<String> tree(Path root) throws IOException {

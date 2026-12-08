@@ -4,9 +4,8 @@ package com.taskmaster.taskmasterfrontend.util;
  * Catálogo centralizado de iconos de la aplicación usando identificadores
  * Ikonli con el pack FontAwesome 5.
  *
- * <p>Todos los iconos de la interfaz se definen aquí como constantes.
- * Para cambiar un icono globalmente basta con modificar su constante en esta clase,
- * sin necesidad de buscar todas las apariciones en los controladores.</p>
+ * <p>Reúne iconos de la interfaz como constantes. No están todos: hay controladores
+ * y vistas FXML que escriben su identificador directamente.</p>
  *
  * <p>Prefijos usados:</p>
  * <ul>

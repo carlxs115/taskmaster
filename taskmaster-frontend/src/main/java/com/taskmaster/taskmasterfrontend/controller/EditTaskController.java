@@ -51,8 +51,6 @@ public class EditTaskController {
 
     /**
      * Registra el callback que se ejecutará tras actualizar la tarea correctamente.
-     *
-     * @param callback acción a ejecutar al completar la actualización
      */
     public void setOnTaskUpdated(Runnable callback) {
         this.onTaskUpdated = callback;
@@ -60,8 +58,6 @@ public class EditTaskController {
 
     /**
      * Establece el título mostrado en la cabecera del diálogo.
-     *
-     * @param title texto a mostrar como título
      */
     public void setDialogTitle(String title) {
         dialogTitleLabel.setText(title);
@@ -131,8 +127,6 @@ public class EditTaskController {
 
     /**
      * Rellena todos los campos del formulario con los datos del nodo JSON recibido.
-     *
-     * @param task Nodo JSON con los datos actualizados de la tarea.
      */
     private void populateForm(JsonNode task) {
         titleField.setText(task.get("title").asText());
@@ -163,8 +157,6 @@ public class EditTaskController {
 
     /**
      * Registra el callback que se ejecutará al pulsar cancelar.
-     *
-     * @param callback acción a ejecutar al cancelar
      */
     public void setOnCancel(Runnable callback) {
         this.onCancel = callback;
@@ -246,8 +238,6 @@ public class EditTaskController {
      * <p>Devuelve {@code null} si el campo está vacío (el campo es opcional).
      * Muestra un error y devuelve {@code null} si el valor no es numérico
      * o es inferior al mínimo permitido (0.1 horas).</p>
-     *
-     * @return duración estimada como {@link BigDecimal}, o {@code null} si el campo está vacío
      */
     private BigDecimal parseEstimatedDuration() {
         String text = estimatedDurationField.getText().trim();
@@ -265,9 +255,6 @@ public class EditTaskController {
         }
     }
 
-    /**
-     * Cierra el diálogo actual.
-     */
     private void closeDialog() {
         titleField.getScene().getWindow().hide();
     }
@@ -276,7 +263,6 @@ public class EditTaskController {
      * Traduce un código de estado del backend a su etiqueta localizada.
      *
      * @param s Código de estado (p.ej. {@code "IN_PROGRESS"}).
-     * @return Etiqueta localizada correspondiente.
      */
     private String translateStatus(String s) {
         return switch (s) {
@@ -293,7 +279,6 @@ public class EditTaskController {
      * Traduce un código de prioridad del backend a su etiqueta localizada.
      *
      * @param p Código de prioridad (p.ej. {@code "HIGH"}).
-     * @return Etiqueta localizada correspondiente.
      */
     private String translatePriority(String p) {
         return switch (p) {
@@ -309,7 +294,6 @@ public class EditTaskController {
      * Traduce la etiqueta localizada de estado al código del backend.
      *
      * @param s Etiqueta localizada seleccionada en el combo.
-     * @return Código de estado del backend.
      */
     private String reverseStatus(String s) {
         if (s.equals(lm.get("status.inprogress"))) return "IN_PROGRESS";
@@ -323,7 +307,6 @@ public class EditTaskController {
      * Traduce la etiqueta localizada de prioridad al código del backend.
      *
      * @param p Etiqueta localizada seleccionada en el combo.
-     * @return Código de prioridad del backend.
      */
     private String reversePriority(String p) {
         if (p.equals(lm.get("priority.low")))         return "LOW";
@@ -334,8 +317,6 @@ public class EditTaskController {
 
     /**
      * Muestra un mensaje de error en la etiqueta de error del formulario.
-     *
-     * @param message Mensaje de error a mostrar.
      */
     private void showError(String message) {
         errorLabel.setText(message);

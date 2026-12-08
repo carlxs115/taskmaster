@@ -31,7 +31,6 @@ public class UserSettingsController {
      * GET /api/settings
      * Devuelve la configuración actual del usuario autenticado.
      *
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con la configuración del usuario
      */
     @GetMapping
@@ -47,7 +46,6 @@ public class UserSettingsController {
      * Solo se aceptan los valores 7, 15 o 30 días.
      *
      * @param days        nuevo periodo en días (7, 15 o 30)
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con la configuración actualizada
      */
     @PatchMapping("/trash-retention")
@@ -62,10 +60,8 @@ public class UserSettingsController {
      * PATCH /api/settings/theme
      * Actualiza el tema visual del usuario autenticado.
      * Spring rechaza automáticamente valores de tema inválidos
-     * al deserializar el enum {@link ThemeType}.
+     * al convertir el parámetro al enum {@link ThemeType}.
      *
-     * @param theme       nuevo tema a aplicar
-     * @param userDetails usuario autenticado inyectado por Spring Security
      * @return 200 OK con la configuración actualizada
      */
     @PatchMapping("/theme")
@@ -76,17 +72,10 @@ public class UserSettingsController {
         return ResponseEntity.ok(toResponse(userSettingsService.updateTheme(userId, theme)));
     }
 
-    // -------------------------------------------------------------------------
-    // Métodos privados
-    // -------------------------------------------------------------------------
-
     /**
      * Convierte la entidad {@link UserSettings} al DTO de respuesta {@link UserSettingsResponse}.
      * Evita exponer campos internos como el {@code id} de la configuración
      * o la referencia al usuario.
-     *
-     * @param s entidad de configuración a convertir
-     * @return DTO con solo los campos relevantes para el cliente
      */
     private UserSettingsResponse toResponse(UserSettings s) {
         return new UserSettingsResponse(s.getTrashRetentionDays(), s.getTheme());

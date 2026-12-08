@@ -18,13 +18,10 @@ import java.time.LocalDateTime;
 @Builder
 public class UserResponse {
 
-    /** Identificador único del usuario. */
     private Long id;
 
-    /** Nombre de usuario. */
     private String username;
 
-    /** Correo electrónico del usuario. */
     private String email;
 
     /** Fecha de nacimiento del usuario. Se usa para mostrar el banner de cumpleaños. */

@@ -56,8 +56,6 @@ public class NewTaskController {
 
     /**
      * Establece el proyecto preseleccionado al abrir el diálogo desde un proyecto.
-     *
-     * @param projectId identificador del proyecto a preseleccionar
      */
     public void setProjectId(Long projectId) {
         this.preSelectedProjectId = projectId;
@@ -65,8 +63,6 @@ public class NewTaskController {
 
     /**
      * Registra el callback que se ejecutará tras crear la tarea correctamente.
-     *
-     * @param callback acción a ejecutar al completar la creación
      */
     public void setOnTaskCreated(Runnable callback) {
         this.onTaskCreated = callback;
@@ -91,7 +87,7 @@ public class NewTaskController {
                 lm.get("category.TRABAJO")));
         categoryCombo.setValue(lm.get("category.PERSONAL"));
 
-        // Ocultamos el combo de categoría si hay proyecto preseleccionado
+        // Ocultamos el combo de categoría si hay un proyecto seleccionado
         // porque la categoría se hereda del proyecto
         projectCombo.getSelectionModel().selectedIndexProperty().addListener(
                 (obs, oldVal, newVal) -> {
@@ -120,7 +116,6 @@ public class NewTaskController {
         this.preSelectedProjectId = projectId;
         loadProjects();
 
-        // Si viene desde un proyecto ocultamos el combo de proyecto
         if (projectId != null) {
             projectBox.setVisible(false);
             projectBox.setManaged(false);
@@ -140,8 +135,6 @@ public class NewTaskController {
 
     /**
      * Establece el identificador de la tarea padre cuando se crea una subtarea.
-     *
-     * @param parentTaskId identificador de la tarea padre
      */
     public void setParentTaskId(Long parentTaskId) {
         this.parentTaskId = parentTaskId;
@@ -208,7 +201,6 @@ public class NewTaskController {
         BigDecimal estimatedDuration = parseEstimatedDuration();
         if (estimatedDuration == null && !estimatedDurationField.getText().trim().isEmpty()) return;
 
-        // Resolvemos el proyecto: preseleccionado o elegido en el combo
         Long projectId;
         if (preSelectedProjectId != null) {
             projectId = preSelectedProjectId;
@@ -217,7 +209,6 @@ public class NewTaskController {
             projectId = (index >= 0 && index < projectIds.size()) ? projectIds.get(index) : null;
         }
 
-        // Convertimos la prioridad localizada a su código de backend
         String priorityEnum = priorityToEnum(priorityCombo.getValue());
         final Long finalProjectId = projectId;
         final BigDecimal finalEstimated = estimatedDuration;
@@ -231,7 +222,6 @@ public class NewTaskController {
                 if (finalProjectId != null) {
                     body.put("projectId", finalProjectId);
                 } else {
-                    // Sin proyecto: usamos la categoría seleccionada
                     body.put("category", categoryToEnum(categoryCombo.getValue()));
                 }
                 if (dueDate != null) body.put("dueDate", dueDate.toString());
@@ -275,8 +265,6 @@ public class NewTaskController {
      * <p>Devuelve {@code null} si el campo está vacío (el campo es opcional).
      * Muestra un error y devuelve {@code null} si el valor no es numérico
      * o es inferior al mínimo permitido (0.1 horas).</p>
-     *
-     * @return duración estimada como {@link BigDecimal}, o {@code null} si el campo está vacío
      */
     private BigDecimal parseEstimatedDuration() {
         String text = estimatedDurationField.getText().trim();
@@ -294,17 +282,12 @@ public class NewTaskController {
         }
     }
 
-    /**
-     * Cierra el diálogo actual.
-     */
     private void closeDialog() {
         titleField.getScene().getWindow().hide();
     }
 
     /**
      * Muestra un mensaje de error en la etiqueta de error del formulario.
-     *
-     * @param message Mensaje de error a mostrar.
      */
     private void showError(String message) {
         errorLabel.setText(message);

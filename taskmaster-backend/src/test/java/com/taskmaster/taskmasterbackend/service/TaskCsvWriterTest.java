@@ -136,10 +136,6 @@ class TaskCsvWriterTest {
         assertThat(fila).contains(",'@proyecto,").contains(",'=cmd|' /C calc'!A0,");
     }
 
-    // -------------------------------------------------------------------------
-    // Auxiliares
-    // -------------------------------------------------------------------------
-
     /** Filas del CSV sin el BOM, partidas por CRLF (los tests no usan saltos dentro de un campo). */
     private static List<String> filas(byte[] csv) {
         String texto = new String(csv, StandardCharsets.UTF_8).substring(1);

@@ -142,13 +142,8 @@ public class MainController {
     // Colores de categoría
     // -------------------------------------------------------------------------
 
-    /** Color de acento de la categoría Personal. */
     private static final String COLOR_PERSONAL = "#a78bfa";
-
-    /** Color de acento de la categoría Estudios. */
     private static final String COLOR_ESTUDIOS = "#34d399";
-
-    /** Color de acento de la categoría Trabajo. */
     private static final String COLOR_TRABAJO  = "#fb923c";
 
     // -------------------------------------------------------------------------
@@ -180,16 +175,13 @@ public class MainController {
      */
     @FXML
     public void initialize() {
-        // Crear y mostrar el avatar del usuario en el sidebar
         sidebarAvatar = new AvatarView(32);
         sidebarAvatarContainer.getChildren().setAll(sidebarAvatar);
         sidebarAvatar.loadForCurrentUser();
 
-        // Mostrar el nombre de usuario en el botón del menú superior
         String username = AppContext.getInstance().getCurrentUsername();
         userMenuButton.setText(username);
 
-        // Configurar ComboBox de filtro de estado
         statusFilter.setItems(FXCollections.observableArrayList(
                 lm.get("common.all"),
                 lm.get("status.todo"),
@@ -200,7 +192,6 @@ public class MainController {
         statusFilter.getSelectionModel().selectedItemProperty().addListener(
                 (obs, o, n) -> applyFiltersAndSort());
 
-        // Configurar ComboBox de filtro de prioridad
         priorityFilter.setItems(FXCollections.observableArrayList(
                 lm.get("common.all"),
                 lm.get("priority.low"),
@@ -211,7 +202,6 @@ public class MainController {
         priorityFilter.getSelectionModel().selectedItemProperty().addListener(
                 (obs, o, n) -> applyFiltersAndSort());
 
-        // Configurar ComboBox de criterio de orden
         sortFilter.setItems(FXCollections.observableArrayList(
                 lm.get("sort.title"),
                 lm.get("id"),
@@ -221,11 +211,9 @@ public class MainController {
         sortFilter.getSelectionModel().selectedItemProperty().addListener(
                 (obs, o, n) -> applyFiltersAndSort());
 
-        // Cargar proyectos del sidebar y mostrar home
         loadProjects();
         loadHome();
 
-        // Refrescar textos del sidebar cuando cambie el idioma
         LanguageManager.getInstance().bundleProperty().addListener(
                 (obs, oldBundle, newBundle) ->
             refreshSidebar()
@@ -278,7 +266,6 @@ public class MainController {
 
             ProfileController controller = loader.getController();
             controller.setOnProfileUpdated(() -> {
-                // Refrescar username en la barra superior y el avatar del sidebar
                 userMenuButton.setText(AppContext.getInstance().getCurrentUsername());
                 if (sidebarAvatar != null) sidebarAvatar.refresh();
                 loadHome();
@@ -305,12 +292,10 @@ public class MainController {
         boolean isHome = selectedProjectId == null && selectedCategory == null && !viewingAllTasks;
 
         if (!isHome) {
-            // Fuera del home, crear siempre una tarea directamente
             handleNewTask();
             return;
         }
 
-        // En el home, ofrecer crear proyecto o tarea
         ContextMenu menu = new ContextMenu();
 
         MenuItem newProject = new MenuItem(lm.get("topbar.new.project"));
@@ -342,7 +327,6 @@ public class MainController {
                 if (response.statusCode() == 200) {
                     JsonNode projects = objectMapper.readTree(response.body());
 
-                    // Extraer listas paralelas de nombre, id y nodo completo
                     List<String>   names = new ArrayList<>();
                     List<Long>     ids   = new ArrayList<>();
                     List<JsonNode> nodes = new ArrayList<>();
@@ -370,8 +354,6 @@ public class MainController {
      * el botón de nombre y el botón de menú contextual (editar/eliminar).
      * Configura también los efectos de hover y la selección activa.
      *
-     * @param names Nombres de los proyectos.
-     * @param ids Identificadores de los proyectos.
      * @param nodes Nodos JSON de cada proyecto, usados al abrir el detalle.
      */
     private void renderSidebar(List<String> names, List<Long> ids, List<JsonNode> nodes) {
@@ -382,31 +364,26 @@ public class MainController {
             final String name = names.get(i);
             final JsonNode pNode = nodes.get(i);
 
-            // Color rotatorio entre los colores de categoría disponibles
             String dotColor = getCategoryColorForIndex(i);
 
             HBox row = new HBox(4);
             row.setUserData(pid);
             row.setAlignment(Pos.CENTER_LEFT);
 
-            // Punto de color identificador del proyecto
             Label dot = new Label("●");
             dot.setStyle("-fx-text-fill: " + dotColor + "; -fx-font-size: 9px; -fx-padding: 0 0 0 16;");
 
-            // Botón con el nombre del proyecto
             Button btn = new Button(name);
             btn.setMaxWidth(Double.MAX_VALUE);
             HBox.setHgrow(btn, Priority.ALWAYS);
             btn.getStyleClass().add("sidebar-project-btn");
 
-            // Botón de puntos suspensivos con menú editar/eliminar
             Button menuBtn = new Button();
             menuBtn.getStyleClass().add("sidebar-project-dots");
             FontIcon dotsIcon = new FontIcon("fas-ellipsis-h");
             dotsIcon.getStyleClass().add("sidebar-project-dots-icon");
             menuBtn.setGraphic(dotsIcon);
 
-            // Al pulsar el nombre, abrir detalle del proyecto
             btn.setOnAction(e -> {
                 selectedProjectId = pid;
                 selectedCategory = null;
@@ -414,7 +391,6 @@ public class MainController {
                 openProjectDetail(pNode);
             });
 
-            // Al pulsar los puntos, mostrar menú contextual
             menuBtn.setOnAction(e -> {
                 ContextMenu cm = new ContextMenu();
 
@@ -431,7 +407,6 @@ public class MainController {
                 cm.show(menuBtn, Side.BOTTOM, 0, 0);
             });
 
-            // Efectos de hover: cambiar estilo del botón y mostrar/ocultar puntos
             row.setOnMouseEntered(e -> {
                 if (!pid.equals(selectedProjectId)) {
                     btn.getStyleClass().removeAll("sidebar-project-btn");
@@ -532,24 +507,18 @@ public class MainController {
      * Construye y renderiza la vista home: saludo con fecha, banner de
      * cumpleaños si aplica, tarjetas de estadísticas y las dos columnas
      * de proyectos activos y tareas próximas.
-     *
-     * @param home Nodo JSON con los datos de la vista home.
      */
     private void renderHome(JsonNode home) {
         taskContainer.getChildren().clear();
         hideFilters();
 
-        // Saludo + fecha
-
         LocalDate today = LocalDate.now();
         Locale locale = LanguageManager.getInstance().getBundle().getLocale();
 
-        // Capitalizar nombre del día de la semana según el idioma activo
         String dayName = today.getDayOfWeek().getDisplayName(TextStyle.FULL, locale);
         String dateStr = dayName.substring(0, 1).toUpperCase() + dayName.substring(1)
                 + ", " + today.format(DateTimeFormatter.ofPattern(lm.get("home.date.pattern"), locale));
 
-        // Construir texto de tareas pendientes (singular/plural/al día)
         int pending = countPendingTasks(home);
         String pendingStr = pending > 1
                 ? MessageFormat.format(lm.get("home.pending.tasks.plural"), pending) : pending == 1
@@ -574,7 +543,6 @@ public class MainController {
         greetingBox.getChildren().add(greetingText);
         taskContainer.getChildren().add(greetingBox);
 
-        // Banner de cumpleaños
         LocalDate birthDate = AppContext.getInstance().getCurrentBirthDate();
         if (birthDate != null
                 && birthDate.getMonthValue() == today.getMonthValue()
@@ -596,7 +564,6 @@ public class MainController {
             taskContainer.getChildren().add(birthdayBanner);
         }
 
-        // Tarjetas de estadísticas
         int[] stats = computeStats(home);
         HBox statsRow = new HBox(10);
         statsRow.setStyle("-fx-padding: 16 20 8 20;");
@@ -609,7 +576,6 @@ public class MainController {
         for (Node c : statsRow.getChildren()) HBox.setHgrow(c, Priority.ALWAYS);
         taskContainer.getChildren().add(statsRow);
 
-        // Dos columnas: proyectos activos + tareas próximas
         HBox twoCol = new HBox(14);
         twoCol.setStyle("-fx-padding: 8 20 20 20;");
 
@@ -629,10 +595,7 @@ public class MainController {
      * Crea una tarjeta de estadística con un número, una etiqueta y un
      * punto de color indicador.
      *
-     * @param number   Valor numérico a mostrar.
-     * @param label    Etiqueta descriptiva del valor.
      * @param dotColor Color del punto indicador en formato hex.
-     * @return {@link VBox} con el contenido visual de la tarjeta.
      */
     private VBox createStatCard(String number, String label, String dotColor) {
         VBox card = new VBox(4);
@@ -645,7 +608,6 @@ public class MainController {
         HBox labelRow = new HBox(5);
         labelRow.setAlignment(Pos.CENTER_LEFT);
 
-        // Punto de color indicador del tipo de estadística
         Label dot = new Label("●");
         dot.setStyle("-fx-text-fill: " + dotColor + "; -fx-font-size: 8px;");
 
@@ -663,7 +625,6 @@ public class MainController {
      * el contador de tareas de cada proyecto.
      *
      * @param projects Array JSON con los proyectos activos del usuario.
-     * @return {@link VBox} con el panel de proyectos.
      */
     private VBox buildProjectsColumn(JsonNode projects) {
         VBox panel = createPanel();
@@ -683,7 +644,6 @@ public class MainController {
             String pCategory = project.has("category") ? project.get("category").asText() : "PERSONAL";
             JsonNode tasks = project.get("tasks");
 
-            // Calcular porcentaje de completitud del proyecto
             int total = (tasks != null && tasks.isArray()) ? tasks.size() : 0;
             int done = 0;
             if (tasks != null && tasks.isArray())
@@ -692,7 +652,6 @@ public class MainController {
 
             double pct = total > 0 ? (double) done / total * 100 : 0;
 
-            // Separador entre proyectos (no antes del primero)
             if (idx++ > 0) panel.getChildren().add(new Separator());
 
             VBox item = new VBox(5);
@@ -700,7 +659,6 @@ public class MainController {
             HBox.setHgrow(item, Priority.ALWAYS);
             item.setStyle("-fx-padding: 10 0 10 0; -fx-cursor: hand;");
 
-            // Fila con nombre del proyecto y porcentaje
             HBox nameRow = new HBox();
             nameRow.setMaxWidth(Double.MAX_VALUE);
             nameRow.setAlignment(Pos.CENTER_LEFT);
@@ -716,7 +674,6 @@ public class MainController {
 
             nameRow.getChildren().addAll(nameLabel, spacer, pctLabel);
 
-            // Barra de progreso con color según porcentaje
             StackPane barBg = new StackPane();
             barBg.getStyleClass().add("progress-bar-bg");
             barBg.setMinHeight(5); barBg.setMaxHeight(5);
@@ -733,12 +690,10 @@ public class MainController {
             barFill.setMaxWidth(Double.MAX_VALUE);
             barBg.getChildren().add(barFill);
 
-            // Ajustar anchura del relleno cuando cambie el tamaño del contenedor
             final double pctF = pct;
             barBg.widthProperty().addListener((obs, o, n) ->
                     barFill.setPrefWidth(n.doubleValue() * pctF / 100.0));
 
-            // Badges de estado, prioridad, categoría y contador de tareas
             String pStatus = project.has("status")   && !project.get("status").isNull()
                     ? project.get("status").asText() : "TODO";
             String pPriority = project.has("priority") && !project.get("priority").isNull()
@@ -768,14 +723,10 @@ public class MainController {
      * Construye la columna de tareas próximas de la vista home, mostrando
      * las 6 tareas pendientes más cercanas a su fecha límite ordenadas
      * por fecha ascendente.
-     *
-     * @param home Nodo JSON con todos los datos de la vista home.
-     * @return {@link VBox} con el panel de tareas próximas.
      */
     private VBox buildUpcomingTasksColumn(JsonNode home) {
         List<JsonNode> allTasks = new ArrayList<>();
 
-        // Recopilar tareas de proyectos activos
         JsonNode projects = home.get("projects");
         if (projects != null && projects.isArray())
             for (JsonNode p : projects) {
@@ -790,7 +741,6 @@ public class MainController {
             if (ct != null && ct.isArray()) for (JsonNode t : ct) allTasks.add(t);
         }
 
-        // Excluir tareas ya completadas o canceladas
         allTasks.removeIf(t -> {
             String s = t.has("status") ? t.get("status").asText() : "";
             return "DONE".equals(s) || "CANCELLED".equals(s);
@@ -804,7 +754,6 @@ public class MainController {
             return a.get("dueDate").asText().compareTo(b.get("dueDate").asText());
         });
 
-        // Tomar solo las primeras 6
         List<JsonNode> upcoming = allTasks.subList(0, Math.min(6, allTasks.size()));
 
         VBox panel = createPanel();
@@ -831,23 +780,20 @@ public class MainController {
             String category = task.has("category") ? task.get("category").asText() : "PERSONAL";
             long taskId = task.get("id").asLong();
 
-            // Calcular información de fecha límite usando el helper compartido
             DueDateInfo ddi = computeDueDateInfo(task, status);
 
             HBox row = new HBox(10);
             row.setAlignment(Pos.CENTER_LEFT);
             row.setStyle("-fx-padding: 9 0 9 0;");
 
-            // Checkbox circular para marcar la tarea como completada
             Label check = createUpcomingTaskCheck(taskId);
 
             Label titleLabel = new Label(title);
             titleLabel.getStyleClass().add("profile-field-value");
 
-            // Fila de badges: fecha, estado, prioridad, categoría
             HBox badges = new HBox(6);
             badges.setAlignment(Pos.CENTER_LEFT);
-            badges.getChildren().add(buildDueDateWidget(ddi));  // widget de fecha reutilizable
+            badges.getChildren().add(buildDueDateWidget(ddi));
             badges.getChildren().add(createBadge(translateStatus(status), badgeStyle(getStatusColor(status))));
             badges.getChildren().add(createBadge(translatePriority(priority), badgeStyle(getPriorityColor(priority))));
             badges.getChildren().add(createBadge(TaskStyleHelper.translateCategory(category, lm), getCategoryBadgeStyle(category)));
@@ -872,15 +818,12 @@ public class MainController {
      * @param tasks Array JSON con las tareas a mostrar.
      */
     private void renderTasks(JsonNode tasks) {
-        // Convertir JsonNode a List para trabajar con los filtros
         List<JsonNode> list = new ArrayList<>();
         if (tasks != null && tasks.isArray())
             tasks.forEach(list::add);
 
-        // Guardar datos originales sin filtrar
         currentTasks = new ArrayList<>(list);
 
-        // Renderizar con los filtros/orden activos
         renderTaskList(list, "tasks.empty.current");
         applyFiltersAndSort();
 
@@ -931,7 +874,6 @@ public class MainController {
                 } else {
                     cmp = 0;
                 }
-                // Invertir si el orden es descendente
                 return sortAscending ? cmp : -cmp;
             });
         }
@@ -948,7 +890,6 @@ public class MainController {
      * inicial ({@link #renderTasks}) como en la aplicación de filtros
      * ({@link #applyFiltersAndSort}).</p>
      *
-     * @param tasks    Tareas a renderizar.
      * @param emptyKey Clave i18n del mensaje de lista vacía.
      */
     private void renderTaskList(List<JsonNode> tasks, String emptyKey) {
@@ -979,8 +920,6 @@ public class MainController {
      * etiqueta localizada seleccionada en el filtro.
      *
      * @param enumVal Código de estado (p.ej. {@code "IN_PROGRESS"}).
-     * @param label Etiqueta localizada del filtro.
-     * @return {@code true} si coinciden.
      */
     private boolean matchesStatusLabel(String enumVal, String label) {
         return switch (enumVal) {
@@ -997,8 +936,6 @@ public class MainController {
      * etiqueta localizada seleccionada en el filtro.
      *
      * @param enumVal Código de prioridad (p.ej. {@code "HIGH"}).
-     * @param label   Etiqueta localizada del filtro.
-     * @return {@code true} si coinciden.
      */
     private boolean matchesPriorityLabel(String enumVal, String label) {
         return switch (enumVal) {
@@ -1024,9 +961,6 @@ public class MainController {
      * Construye la tarjeta visual de una tarea con checkbox de estado,
      * identificador, título, badges de estado y prioridad, indicador de
      * vencimiento y menú de acciones (editar/eliminar).
-     *
-     * @param task Nodo JSON con los datos de la tarea.
-     * @return {@link HBox} con el contenido visual de la tarjeta.
      */
     private HBox createTaskCard(JsonNode task) {
         HBox card = new HBox(12);
@@ -1038,12 +972,11 @@ public class MainController {
         String priority = task.get("priority").asText();
         Long taskId = task.get("id").asLong();
 
-        // Almacenar datos en propiedades para búsqueda y filtros posteriores
+        // La búsqueda localiza la tarjeta por la propiedad taskId
         card.getProperties().put("status", status);
         card.getProperties().put("priority", priority);
         card.getProperties().put("taskId", taskId);
 
-        // Checkbox para cambiar el estado de la tarea
         CheckBox checkBox = new CheckBox();
         checkBox.setSelected("DONE".equals(status));
 
@@ -1053,7 +986,6 @@ public class MainController {
         titleLabel.setOnMouseClicked(e -> openTaskDetail(task));
         titleLabel.getStyleClass().add("task-title");
 
-        // Badges de estado y prioridad
         Label statusBadge = new Label(translateStatus(status));
         statusBadge.setStyle("-fx-font-size: 11px; -fx-padding: 2 8 2 8; " +
                 "-fx-background-radius: 10px; -fx-text-fill: white; " +
@@ -1100,7 +1032,6 @@ public class MainController {
             th.start();
         });
 
-        // Botón de menú contextual editar/duplicar/eliminar
         Button menuBtn = MenuButtonFactory.createEditDuplicateDeleteMenu(
                 lm.get("common.menu.edit"),
                 lm.get("common.menu.duplicate"),
@@ -1110,15 +1041,12 @@ public class MainController {
                 () -> handleDeleteTask(taskId)
         );
 
-        // Calcular información de fecha límite con el helper compartido
         DueDateInfo ddi = computeDueDateInfo(task, status);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        // Aplicar estilo de tarjeta vencida y construir la fila según el estado de fecha
         if (ddi.isOverdue()) {
-            // Tarjeta con fondo rojo si está vencida
             card.getStyleClass().removeAll("task-card");
             card.getStyleClass().add("task-card-overdue");
 
@@ -1130,19 +1058,16 @@ public class MainController {
                     overdueLabel, statusBadge, priorityBadge, spacer, menuBtn);
 
         } else if (ddi.isDueSoon()) {
-            // Widget con icono de alerta si vence pronto
             card.getChildren().addAll(checkBox, idLabel, titleLabel,
                     buildDueDateWidget(ddi), statusBadge, priorityBadge, spacer, menuBtn);
 
         } else if (!ddi.label().isEmpty()) {
-            // Fecha lejana: mostrar como texto gris simple
             Label dueLabel = new Label(ddi.label());
             dueLabel.setStyle("-fx-font-size: 11px; -fx-text-fill: #888888;");
             card.getChildren().addAll(checkBox, idLabel, titleLabel,
                     dueLabel, statusBadge, priorityBadge, spacer, menuBtn);
 
         } else {
-            // Sin fecha límite
             card.getChildren().addAll(checkBox, idLabel, titleLabel,
                     statusBadge, priorityBadge, spacer, menuBtn);
         }
@@ -1158,7 +1083,6 @@ public class MainController {
      * Resultado inmutable del análisis de fecha límite de una tarea.
      *
      * @param label     Texto localizado a mostrar (vacío si no hay fecha).
-     * @param isOverdue {@code true} si la tarea está vencida.
      * @param isDueSoon {@code true} si vence hoy, mañana o en ≤3 días.
      */
     private record DueDateInfo(String label, boolean isOverdue, boolean isDueSoon) {}
@@ -1170,12 +1094,9 @@ public class MainController {
      * ({@link #createTaskCard}) como en la columna de tareas próximas
      * ({@link #buildUpcomingTasksColumn}).</p>
      *
-     * @param task   Nodo JSON de la tarea.
      * @param status Estado actual de la tarea; si es DONE o CANCELLED devuelve vacío.
-     * @return {@link DueDateInfo} con la etiqueta y los flags de urgencia.
      */
     private DueDateInfo computeDueDateInfo(JsonNode task, String status) {
-        // Las tareas completadas o canceladas no necesitan indicador de fecha
         if (!task.has("dueDate") || task.get("dueDate").isNull()) {
             return new DueDateInfo("", false, false);
         }
@@ -1212,7 +1133,8 @@ public class MainController {
      * <ul>
      *   <li>Vencida: badge rojo.</li>
      *   <li>Próxima: icono de alerta + texto rojo en negrita.</li>
-     *   <li>Normal o vacía: nodo vacío ({@link Region}).</li>
+     *   <li>Normal: texto gris.</li>
+     *   <li>Vacía: nodo vacío ({@link Region}).</li>
      * </ul>
      *
      * @param ddi Información de fecha calculada con {@link #computeDueDateInfo}.
@@ -1229,7 +1151,6 @@ public class MainController {
                             + "-fx-background-color: #fee2e2;");
         }
         if (ddi.isDueSoon()) {
-            // Icono de triángulo de alerta + etiqueta roja
             HBox box = new HBox(3);
             box.setAlignment(Pos.CENTER_LEFT);
 
@@ -1256,8 +1177,6 @@ public class MainController {
     /**
      * Abre la vista de detalle de un proyecto en el área principal,
      * configurando los callbacks de cierre, actualización y apertura de tareas.
-     *
-     * @param project Nodo JSON con los datos del proyecto a mostrar.
      */
     private void openProjectDetail(JsonNode project) {
         try {
@@ -1276,7 +1195,6 @@ public class MainController {
             controller.setOnClose(this::navigateBack);
             activeProjectDetailController = controller;
 
-            // Al actualizar el proyecto, refrescar sidebar y volver a cargar el detalle
             controller.setOnProjectUpdated(() -> {
                 loadProjects();
                 Thread th = new Thread(() -> {
@@ -1295,13 +1213,11 @@ public class MainController {
 
             });
 
-            // Al pulsar una tarea del detalle, navegar a su vista con regreso al proyecto
             controller.setOnOpenTaskDetail(task -> {
                 navigationStack.push(() -> openProjectDetail(project));
                 openTaskDetail(task);
             });
 
-            // Al cerrar el detalle, limpiar referencia y volver atrás
             controller.setOnClose(() -> {
                 activeProjectDetailController = null;
                 navigateBack();
@@ -1317,7 +1233,6 @@ public class MainController {
     /**
      * Abre la vista de detalle de una tarea (normal o subtarea) en el área principal.
      *
-     * @param task      Nodo JSON con los datos de la tarea.
      * @param asSubtask {@code true} para inicializar como subtarea
      *                  (sin callbacks de subtarea anidada).
      */
@@ -1342,7 +1257,6 @@ public class MainController {
             } else {
                 controller.initData(task);
                 controller.setOnTaskChanged(() -> {});
-                // Al pulsar una subtarea, apilar el detalle actual y abrir la subtarea
                 controller.setOnOpenSubtaskDetail(subtask -> {
                     navigationStack.push(() -> openTaskDetailView(task, false));
                     openTaskDetailView(subtask, true);
@@ -1356,11 +1270,6 @@ public class MainController {
         }
     }
 
-    /**
-     * Abre la vista de detalle de una tarea en el área principal.
-     *
-     * @param task Nodo JSON con los datos de la tarea a mostrar.
-     */
     private void openTaskDetail(JsonNode task) {
         openTaskDetailView(task, false);
     }
@@ -1368,9 +1277,6 @@ public class MainController {
     /**
      * Actualiza el estilo CSS del título de una tarjeta de tarea
      * según si está completada o no.
-     *
-     * @param l Etiqueta de título a actualizar.
-     * @param done {@code true} si la tarea está completada.
      */
     private void updateTitleStyle(Label l, boolean done) {
         l.getStyleClass().removeAll("task-title", "task-title-done");
@@ -1430,23 +1336,14 @@ public class MainController {
 
     }
 
-    /**
-     * Navega a la vista de tareas de la categoría Personal.
-     */
     @FXML private void handleCategoryPersonal() {
         handleCategoryNav("PERSONAL", "sidebar.personal", btnPersonal);
     }
 
-    /**
-     * Navega a la vista de tareas de la categoría Estudios.
-     */
     @FXML private void handleCategoryEstudios() {
         handleCategoryNav("ESTUDIOS", "sidebar.estudios", btnEstudios);
     }
 
-    /**
-     * Navega a la vista de tareas de la categoría Trabajo.
-     */
     @FXML private void handleCategoryTrabajo()  {
         handleCategoryNav("TRABAJO", "sidebar.trabajo", btnTrabajo);
     }
@@ -1541,8 +1438,6 @@ public class MainController {
     /**
      * Carga las tareas del proyecto indicado desde el backend y las
      * renderiza en el área principal con los filtros visibles.
-     *
-     * @param projectId Identificador del proyecto.
      */
     private void loadTasksForProject(Long projectId) {
         removeOverlayPanels();
@@ -1578,7 +1473,6 @@ public class MainController {
     @FXML
     private void handleSortDirection() {
         sortAscending = !sortAscending;
-        // Actualizar icono del botón según la dirección
         sortDirectionIcon.setIconLiteral(sortAscending ? "fas-arrow-up" : "fas-arrow-down");
         applyFiltersAndSort();
     }
@@ -1586,9 +1480,6 @@ public class MainController {
     /**
      * Devuelve el valor numérico de orden de una prioridad para la ordenación,
      * donde URGENT=0 (mayor prioridad primero en orden ascendente).
-     *
-     * @param p Código de prioridad.
-     * @return Valor numérico de orden.
      */
     private int priorityOrder(String p) {
         return switch (p) {
@@ -1603,18 +1494,12 @@ public class MainController {
     // Vistas overlay (ajustes, seguridad, papelera, ayuda)
     // -------------------------------------------------------------------------
 
-    /**
-     * Navega a la vista de ajustes y la muestra en el área principal.
-     */
     @FXML
     private void handleSettings() {
         openSettingsView(
                 "/com/taskmaster/taskmasterfrontend/settings-view.fxml", btnSettings);
     }
 
-    /**
-     * Navega a la vista de seguridad y la muestra en el área principal.
-     */
     @FXML
     private void handleSecurity() {
         openSettingsView(
@@ -1626,8 +1511,6 @@ public class MainController {
      * Carga el FXML indicado, le asigna userData {@code "settings"} para que
      * {@link #clearOverlays()} lo elimine correctamente, y marca el botón activo.
      *
-     * @param fxmlPath   Ruta del recurso FXML a cargar.
-     * @param sidebarBtn Botón del sidebar a marcar como activo.
      * @param <T>        Tipo del nodo raíz del FXML (VBox, ScrollPane, etc.).
      */
     private <T extends Parent> void openSettingsView(String fxmlPath, Button sidebarBtn) {
@@ -1698,10 +1581,11 @@ public class MainController {
     }
 
     /**
-     * Abre el manual de usuario en el navegador predeterminado del sistema.
+     * Abre el manual de usuario en el navegador.
      *
      * <p>Extrae el archivo HTML y las imágenes del JAR a un directorio temporal
-     * y lo abre con {@link Desktop#browse(java.net.URI)}. Los ficheros temporales
+     * y lo abre (en Linux prueba navegadores conocidos; en el resto usa
+     * {@link Desktop#browse(java.net.URI)}). Los ficheros temporales
      * se eliminan automáticamente al cerrar la JVM.</p>
      */
     @FXML
@@ -1748,7 +1632,7 @@ public class MainController {
 
                 String os = System.getProperty("os.name").toLowerCase();
                 if (os.contains("linux")) {
-                    // En Linux, forzar xdg-open o navegadores conocidos
+                    // En Linux, probar navegadores conocidos
                     String uri = tempHtml.toFile().toURI().toString();
                     String[] browsers = {"brave", "brave-browser", "firefox", "chromium", "chromium-browser", "google-chrome"};
                     boolean opened = false;
@@ -1805,19 +1689,14 @@ public class MainController {
      * @param overlay Nodo a mostrar como overlay en el área principal.
      */
     private void swapMainAreaWith(Node overlay) {
-        // Ocultar el área principal de tareas/home
         mainArea.setVisible(false);
         mainArea.setManaged(false);
 
-        // Limpiar overlays anteriores y añadir el nuevo
         HBox centerHBox = getCenterHBox();
         clearOverlays();
         centerHBox.getChildren().add(overlay);
     }
 
-    /**
-     * Hace visible el área principal de tareas/home.
-     */
     private void showMainArea() {
         mainArea.setVisible(true);
         mainArea.setManaged(true);
@@ -1843,8 +1722,6 @@ public class MainController {
 
     /**
      * Obtiene el {@link HBox} central del {@link javafx.scene.layout.BorderPane} raíz.
-     *
-     * @return El contenedor central de la escena principal.
      */
     private HBox getCenterHBox() {
         javafx.scene.layout.BorderPane root =
@@ -1858,8 +1735,6 @@ public class MainController {
 
     /**
      * Marca el botón del sidebar indicado como activo y desactiva el resto.
-     *
-     * @param active Botón del sidebar a marcar como activo.
      */
     private void setSidebarActive(Button active) {
         clearSidebarSelection();
@@ -1870,8 +1745,6 @@ public class MainController {
     /**
      * Marca la fila del sidebar correspondiente al proyecto indicado como activa
      * y desactiva el resto de botones del sidebar y filas de proyectos.
-     *
-     * @param projectId Identificador del proyecto activo.
      */
     private void setSidebarProjectActive(Long projectId) {
         // Desactivar todos los botones fijos del sidebar
@@ -1881,7 +1754,6 @@ public class MainController {
             if (!btn.getStyleClass().contains(SIDEBAR_INACTIVE)) btn.getStyleClass().add(SIDEBAR_INACTIVE);
         }
 
-        // Actualizar filas de proyectos dinámicos
         for (Node node : projectListContainer.getChildren()) {
             if (!(node instanceof HBox row)) continue;
 
@@ -1895,7 +1767,6 @@ public class MainController {
                 btn.getStyleClass().add(active ? "sidebar-project-btn-active" : "sidebar-project-btn");
             }
 
-            // Ocultar puntos suspensivos cuando no está en hover
             if (row.getChildren().size() >= 3 && row.getChildren().get(2) instanceof Button dots) {
                 dots.getStyleClass().removeAll("sidebar-project-dots-visible");
                 if (!dots.getStyleClass().contains("sidebar-project-dots"))
@@ -1909,14 +1780,12 @@ public class MainController {
      * y de todas las filas de proyectos dinámicos.
      */
     private void clearSidebarSelection() {
-        // Botones fijos del sidebar
         for (Button btn : new Button[]{btnHome, btnAllTasks, btnPersonal, btnEstudios,
                 btnTrabajo, btnCalendar, btnSettings, btnSecurity, btnTrash, btnHelp}) {
             btn.getStyleClass().removeAll(SIDEBAR_ACTIVE);
             if (!btn.getStyleClass().contains(SIDEBAR_INACTIVE)) btn.getStyleClass().add(SIDEBAR_INACTIVE);
         }
 
-        // Filas de proyectos dinámicos
         for (Node node : projectListContainer.getChildren()) {
             if (!(node instanceof HBox row)) continue;
 
@@ -1942,7 +1811,6 @@ public class MainController {
      * y actualiza el texto del botón de creación a "Nueva tarea".
      */
     private void showFilters() {
-        // Limpiar filtros antes de mostrar la barra
         resetAllFilters();
         taskFiltersBar.setVisible(true);
         taskFiltersBar.setManaged(true);
@@ -1988,9 +1856,6 @@ public class MainController {
     /**
      * Restablece un {@link ComboBox} a su estado sin selección,
      * mostrando el texto de placeholder indicado.
-     *
-     * @param combo      ComboBox a restablecer.
-     * @param promptText Texto de placeholder a mostrar.
      */
     private void resetComboBox(ComboBox<String> combo, String promptText) {
         combo.setValue(null);
@@ -2042,7 +1907,6 @@ public class MainController {
 
             boolean match = true;
             if (!query.isEmpty()) {
-                // Comparar con el ID numérico de la tarea
                 Object idProp = card.getProperties().get("taskId");
                 boolean matchesId = idProp instanceof Long l && String.valueOf(l).contains(query);
 
@@ -2100,7 +1964,6 @@ public class MainController {
             // Preseleccionar proyecto si hay uno activo
             controller.initData(selectedProjectId);
 
-            // Preseleccionar categoría si se está viendo una categoría concreta
             if (selectedCategory != null) {
                 controller.setPreSelectedCategory(selectedCategory);
             }
@@ -2115,9 +1978,6 @@ public class MainController {
     /**
      * Abre el diálogo modal de edición de un proyecto y, al guardarlo,
      * recarga el sidebar y actualiza la vista de detalle si está activa.
-     *
-     * @param projectId Identificador del proyecto a editar.
-     * @param projectName Nombre actual del proyecto.
      */
     private void handleEditProject(Long projectId, String projectName) {
         try {
@@ -2159,7 +2019,6 @@ public class MainController {
      * el proyecto del backend, recarga el sidebar y navega al home si
      * el proyecto eliminado era el activo.
      *
-     * @param projectId Identificador del proyecto a eliminar.
      * @param projectName Nombre del proyecto, usado en el mensaje de confirmación.
      */
     private void handleDeleteProject(Long projectId, String projectName) {
@@ -2204,8 +2063,6 @@ public class MainController {
 
     /**
      * Abre el diálogo modal de edición de una tarea y recarga la lista al guardar.
-     *
-     * @param task   Nodo JSON con los datos actuales de la tarea.
      */
     private void handleEditTask(JsonNode task) {
         try {
@@ -2234,8 +2091,6 @@ public class MainController {
     /**
      * Muestra un diálogo de confirmación y, si el usuario acepta, elimina
      * la tarea del backend y recarga la vista activa.
-     *
-     * @param taskId Identificador de la tarea a eliminar.
      */
     private void handleDeleteTask(Long taskId) {
         // Capturar el estado de navegación actual para restaurar la vista correcta tras borrar
@@ -2258,7 +2113,6 @@ public class MainController {
                             .getApiService().delete("/api/tasks/" + taskId);
                     Platform.runLater(() -> {
                         if (resp.statusCode() == 200 || resp.statusCode() == 204) {
-                            // Recargar la vista que estaba activa antes de eliminar
                             if (currentProjectId != null) {
                                 loadTasksForProject(currentProjectId);
                             } else if (currentCategory != null) {
@@ -2284,8 +2138,6 @@ public class MainController {
     /**
      * Duplica la tarea en el backend, con sus subtareas activas, y recarga la vista activa.
      * No pide confirmación porque no es una acción destructiva.
-     *
-     * @param taskId Identificador de la tarea a duplicar.
      */
     private void handleDuplicateTask(Long taskId) {
         // Capturar el estado de navegación actual para restaurar la vista correcta tras duplicar
@@ -2300,7 +2152,6 @@ public class MainController {
                         .postWithAuth("/api/tasks/" + taskId + "/duplicate", Map.of("titleSuffix", suffix));
                 Platform.runLater(() -> {
                     if (resp.statusCode() == 201) {
-                        // Recargar la vista que estaba activa antes de duplicar
                         if (currentProjectId != null) {
                             loadTasksForProject(currentProjectId);
                         } else if (currentCategory != null) {
@@ -2394,13 +2245,11 @@ public class MainController {
     /**
      * Calcula las estadísticas globales de tareas del usuario a partir de los datos de la vista home.
      *
-     * @param home Nodo JSON con todos los datos de la vista home.
      * @return Array {@code [pendientes, en progreso, completadas, proyectos activos]}.
      */
     private int[] computeStats(JsonNode home) {
         int pending = 0, inProgress = 0, done = 0, activeProjects = 0;
 
-        // Estadísticas de proyectos activos y sus tareas
         JsonNode projects = home.get("projects");
         if (projects != null && projects.isArray()) {
             activeProjects = projects.size();
@@ -2416,7 +2265,6 @@ public class MainController {
             }
         }
 
-        // Estadísticas de tareas de categorías sueltas
         for (String cat : new String[]{"personalTasks", "estudiosTasks", "trabajoTasks"}) {
             JsonNode ct = home.get(cat);
             if (ct != null && ct.isArray())
@@ -2433,9 +2281,6 @@ public class MainController {
 
     /**
      * Calcula el número total de tareas pendientes (estado TODO o IN_PROGRESS).
-     *
-     * @param home Nodo JSON con los datos de la vista home.
-     * @return Número de tareas pendientes.
      */
     private int countPendingTasks(JsonNode home) {
         int[] s = computeStats(home);
@@ -2448,9 +2293,6 @@ public class MainController {
 
     /**
      * Crea el checkbox circular de completar tarea para la columna de tareas próximas.
-     *
-     * @param taskId ID de la tarea a marcar como completada.
-     * @return Label configurado como botón circular.
      */
     private Label createUpcomingTaskCheck(Long taskId) {
         Label check = new Label();
@@ -2474,11 +2316,6 @@ public class MainController {
         return check;
     }
 
-    /**
-     * Crea un panel {@link VBox} con el estilo CSS {@code home-panel}.
-     *
-     * @return Panel vacío con el estilo aplicado.
-     */
     private VBox createPanel() {
         VBox panel = new VBox(0);
         panel.getStyleClass().add("home-panel");
@@ -2488,9 +2325,7 @@ public class MainController {
     /**
      * Crea la cabecera de un panel con un título y un contador alineados.
      *
-     * @param title Título del panel.
      * @param count Texto del contador a mostrar en el extremo derecho.
-     * @return {@link HBox} con el contenido de la cabecera.
      */
     private HBox createPanelHeader(String title, String count) {
         HBox header = new HBox();
@@ -2508,13 +2343,6 @@ public class MainController {
         return header;
     }
 
-    /**
-     * Crea un {@link Label} con el texto y el estilo CSS inline indicados.
-     *
-     * @param text Texto del badge.
-     * @param style Estilo CSS inline a aplicar.
-     * @return {@link Label} configurado como badge.
-     */
     private Label createBadge(String text, String style) {
         Label badge = new Label(text);
         badge.setStyle(style);
@@ -2525,7 +2353,6 @@ public class MainController {
      * Genera el estilo CSS inline estándar para un badge de estado o prioridad con el color de fondo indicado.
      *
      * @param bgColor Color de fondo en formato hex.
-     * @return Cadena de estilo CSS inline.
      */
     private String badgeStyle(String bgColor) {
         return "-fx-font-size: 10px; -fx-padding: 2 7 2 7; "
@@ -2536,9 +2363,6 @@ public class MainController {
     /**
      * Devuelve el color hex de acento para una fila del sidebar de proyectos,
      * rotando entre los colores disponibles según el índice.
-     *
-     * @param i Índice de la fila en el sidebar.
-     * @return Color en formato hex.
      */
     private String getCategoryColorForIndex(int i) {
         String[] colors = {COLOR_PERSONAL, COLOR_ESTUDIOS, COLOR_TRABAJO, "#60a5fa", "#f472b6"};
@@ -2566,9 +2390,6 @@ public class MainController {
 
     /**
      * Devuelve el color hex asociado a un estado de tarea o proyecto.
-     *
-     * @param s Código de estado.
-     * @return Color en formato hex.
      */
     private String getStatusColor(String s) {
         return switch (s) {
@@ -2582,9 +2403,6 @@ public class MainController {
 
     /**
      * Devuelve el color hex asociado a una prioridad de tarea o proyecto.
-     *
-     * @param p Código de prioridad.
-     * @return Color en formato hex.
      */
     private String getPriorityColor(String p) {
         return switch (p) {
@@ -2597,9 +2415,6 @@ public class MainController {
 
     /**
      * Traduce un código de estado del backend a su etiqueta localizada.
-     *
-     * @param status Código de estado.
-     * @return Etiqueta localizada correspondiente.
      */
     private String translateStatus(String status) {
         return switch (status) {
@@ -2614,9 +2429,6 @@ public class MainController {
 
     /**
      * Traduce un código de prioridad del backend a su etiqueta localizada.
-     *
-     * @param priority Código de prioridad.
-     * @return Etiqueta localizada correspondiente.
      */
     private String translatePriority(String priority) {
         return switch (priority) {
@@ -2629,9 +2441,7 @@ public class MainController {
     }
 
     /**
-     * Muestra un diálogo de información con el título y mensaje obtenidos de las claves de localización indicadas.
-     *
-     * @param messageKey Clave de localización del mensaje.
+     * Muestra un diálogo de información con el título de error y el mensaje de la clave de localización indicada.
      */
     private void showAlert(String messageKey) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
@@ -2645,9 +2455,6 @@ public class MainController {
     /**
      * Crea un diálogo modal con el contenido indicado, aplica el tema activo
      * y lo muestra de forma bloqueante.
-     *
-     * @param root Contenido raíz a mostrar en el diálogo.
-     * @param title Título de la ventana del diálogo.
      */
     private void showAsDialog(VBox root, String title) {
         Stage dialog = new Stage();
@@ -2664,8 +2471,6 @@ public class MainController {
     /**
      * Aplica el tema activo del {@link ThemeManager} a la escena indicada,
      * cargando primero el CSS base y luego el tema seleccionado por el usuario.
-     *
-     * @param scene Escena a la que aplicar el tema.
      */
     private void applyThemeToScene(Scene scene) {
         ThemeManager tm = ThemeManager.getInstance();
@@ -2682,7 +2487,6 @@ public class MainController {
         String themeUrl = themeRes != null ? themeRes.toExternalForm() : null;
         if (themeUrl != null && !themeUrl.equals(baseUrl)) scene.getStylesheets().add(themeUrl);
 
-        // Establecer el color de fondo de la Scene según el tema
         scene.setFill(Color.web(tm.getBgApp()));
     }
 
@@ -2692,7 +2496,6 @@ public class MainController {
      * Se invoca automáticamente cuando cambia el bundle de idioma.
      */
     private void refreshSidebar() {
-        // Botones fijos del sidebar
         btnHome.setText(lm.get("sidebar.home"));
         btnAllTasks.setText(lm.get("sidebar.all.tasks"));
         btnPersonal.setText(lm.get("sidebar.personal"));
@@ -2706,11 +2509,9 @@ public class MainController {
         sidebarTasksLabel.setText(lm.get("sidebar.section.tasks"));
         sidebarProjectsLabel.setText(lm.get("sidebar.section.projects"));
 
-        // Barra superior
         createButton.setText(lm.get("topbar.create"));
         searchField.setPromptText(lm.get("topbar.search.prompt"));
 
-        // Etiquetas y botones de la barra de filtros
         statusFilter.setPromptText(lm.get("common.status"));
         priorityFilter.setPromptText(lm.get("common.priority"));
         sortFilter.setPromptText(lm.get("sort.criteria"));
@@ -2718,7 +2519,6 @@ public class MainController {
         sortLabel.setText(lm.get("sort.label"));
         clearFiltersBtn.setText(lm.get("filter.clear"));
 
-        // Reemplazar los ítems de los combos con las traducciones nuevas
         statusFilter.setItems(FXCollections.observableArrayList(
                 lm.get("common.all"),
                 lm.get("status.todo"),
@@ -2737,7 +2537,6 @@ public class MainController {
                 lm.get("common.duedate"),
                 lm.get("common.priority")));
 
-        // Ajustar texto del botón de crear según la vista activa
         Label createLabel = (Label) createButton.lookup(".btn-create-label");
         if (createLabel != null) {
             boolean isHome = selectedProjectId == null && selectedCategory == null && !viewingAllTasks;

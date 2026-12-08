@@ -90,8 +90,6 @@ public class TaskDetailController {
 
     /**
      * Registra el callback que se ejecutará al cerrar la vista de detalle.
-     *
-     * @param callback acción a ejecutar al cerrar
      */
     public void setOnClose(Runnable callback) {
         this.onClose = callback;
@@ -117,8 +115,6 @@ public class TaskDetailController {
      * <p>Realiza un render inicial con los datos en memoria y, a continuación,
      * hace una llamada fresca a la API para garantizar que campos opcionales
      * como {@code estimatedDuration} están actualizados.</p>
-     *
-     * @param task nodo JSON con los datos de la tarea a mostrar
      */
     public void initData(JsonNode task) {
         this.taskData = task;
@@ -135,8 +131,6 @@ public class TaskDetailController {
      *
      * <p>Realiza un render inicial con los datos en memoria y después una
      * recarga fresca desde la API.</p>
-     *
-     * @param subtask nodo JSON con los datos de la subtarea a mostrar
      */
     public void initDataAsSubtask(JsonNode subtask) {
         this.taskData = subtask;
@@ -209,7 +203,6 @@ public class TaskDetailController {
         taskTitleLabel.setText(title);
         descriptionLabel.setText(desc.isEmpty() ? lm.get("common.no.description") : desc);
 
-        // Badges de estado, prioridad y categoría
         statusBadge.setText(TaskStyleHelper.translateStatus(status, lm));
         statusBadge.setStyle("-fx-font-size: 11px; -fx-padding: 3 10 3 10; "
                 + "-fx-background-radius: 10px; -fx-text-fill: white; "
@@ -225,7 +218,6 @@ public class TaskDetailController {
                 + "-fx-background-radius: 10px; "
                 + TaskStyleHelper.getCategoryBadgeStyle(category));
 
-        // Fecha límite - marcamos en rojo si está vencida
         if (taskData.has("dueDate") && !taskData.get("dueDate").isNull()) {
             try {
                 LocalDate due = LocalDate.parse(taskData.get("dueDate").asText().substring(0, 10));
@@ -284,8 +276,6 @@ public class TaskDetailController {
     /**
      * Obtiene en segundo plano las tareas predecesoras de la tarea indicada
      * y las renderiza en la sección de dependencias.
-     *
-     * @param taskId identificador de la tarea cuyas dependencias se cargan
      */
     private void loadDependencies(long taskId) {
         Thread t = new Thread(() -> {
@@ -339,9 +329,7 @@ public class TaskDetailController {
      * <p>El icono es un candado naranja si la predecesora no está completada
      * (la tarea actual está bloqueada) o un check verde si ya está completada.</p>
      *
-     * @param dep    nodo JSON con los datos de la tarea predecesora
      * @param taskId identificador de la tarea dependiente, usado en la acción de eliminar
-     * @return {@link HBox} con el contenido visual de la fila
      */
     private HBox createDependencyRow(JsonNode dep, long taskId) {
         long depId = dep.get("id").asLong();
@@ -387,7 +375,6 @@ public class TaskDetailController {
      * de detalle completa. Al cerrar el diálogo recarga la lista de dependencias de
      * la tarea actual para reflejar posibles cambios de estado.</p>
      *
-     * @param depTaskId     identificador de la tarea predecesora a abrir
      * @param currentTaskId identificador de la tarea actual (para refrescar sus dependencias al volver)
      */
     private void openDependencyTaskDetail(long depTaskId, long currentTaskId) {
@@ -487,7 +474,6 @@ public class TaskDetailController {
      * Solicita confirmación y elimina la relación de dependencia entre la tarea actual
      * y la tarea predecesora indicada.
      *
-     * @param depId  identificador de la tarea predecesora a desvincular
      * @param taskId identificador de la tarea dependiente (la tarea actual)
      */
     private void removeDependency(long depId, long taskId) {
@@ -524,8 +510,6 @@ public class TaskDetailController {
 
     /**
      * Obtiene las subtareas de la tarea desde el backend y las renderiza.
-     *
-     * @param taskId identificador de la tarea padre
      */
     private void loadSubtasks(Long taskId) {
         Thread t = new Thread(() -> {
@@ -549,7 +533,6 @@ public class TaskDetailController {
      * la barra de progreso y la etiqueta de contador.
      *
      * @param subtasks     array JSON con las subtareas
-     * @param parentTaskId identificador de la tarea padre
      */
     private void renderSubtasks(JsonNode subtasks, Long parentTaskId) {
         subtaskContainer.getChildren().clear();
@@ -566,7 +549,6 @@ public class TaskDetailController {
         emptySubtasksLabel.setVisible(false);
         emptySubtasksLabel.setManaged(false);
 
-        // Calculamos el progreso de subtareas completadas
         int total = subtasks.size();
         int done  = 0;
         for (JsonNode st : subtasks) {
@@ -588,10 +570,6 @@ public class TaskDetailController {
     /**
      * Construye la fila visual de una subtarea con checkbox, título, badges
      * y menú de acciones.
-     *
-     * @param subtask      nodo JSON con los datos de la subtarea
-     * @param parentTaskId identificador de la tarea padre
-     * @return {@link HBox} con el contenido visual de la fila
      */
     private HBox createSubtaskRow(JsonNode subtask, Long parentTaskId) {
         String status = subtask.get("status").asText();
@@ -672,8 +650,6 @@ public class TaskDetailController {
     /**
      * Abre la vista de detalle de una subtarea delegando en el callback
      * del controlador padre, o abriendo un diálogo modal como fallback.
-     *
-     * @param subtaskId identificador de la subtarea
      */
     private void openSubtaskDetail(long subtaskId) {
         try {
@@ -686,7 +662,6 @@ public class TaskDetailController {
                 return;
             }
 
-            // Fallback: diálogo modal si no hay callback registrado
             FXMLLoader loader = new FXMLLoader(
                     getClass().getResource("/com/taskmaster/taskmasterfrontend/task-detail-view.fxml"),
                     LanguageManager.getInstance().getBundle());
@@ -713,9 +688,6 @@ public class TaskDetailController {
 
     /**
      * Abre el diálogo de edición de una subtarea y recarga al guardar.
-     *
-     * @param subtaskId    identificador de la subtarea
-     * @param parentTaskId identificador de la tarea padre
      */
     private void openEditSubtask(Long subtaskId, Long parentTaskId) {
         try {
@@ -743,10 +715,7 @@ public class TaskDetailController {
     }
 
     /**
-     * Muestra confirmación y elimina permanentemente una subtarea.
-     *
-     * @param subtaskId    identificador de la subtarea
-     * @param parentTaskId identificador de la tarea padre
+     * Muestra confirmación y envía una subtarea a la papelera.
      */
     private void deleteSubtask(long subtaskId, long parentTaskId) {
         Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
@@ -780,9 +749,6 @@ public class TaskDetailController {
     /**
      * Duplica una subtarea, con sus subtareas activas, bajo el mismo padre y recarga
      * la lista y el historial. No pide confirmación porque no es una acción destructiva.
-     *
-     * @param subtaskId    identificador de la subtarea
-     * @param parentTaskId identificador de la tarea padre
      */
     private void duplicateSubtask(long subtaskId, long parentTaskId) {
         final String suffix = lm.get("task.duplicate.suffix");
@@ -814,8 +780,6 @@ public class TaskDetailController {
 
     /**
      * Obtiene los registros de trabajo de la tarea desde el backend.
-     *
-     * @param taskId identificador de la tarea
      */
     private void loadWorkLogs(long taskId) {
         Thread thread = new Thread(() -> {
@@ -895,8 +859,6 @@ public class TaskDetailController {
 
     /**
      * Obtiene el total de horas registradas para la tarea y actualiza la etiqueta.
-     *
-     * @param taskId identificador de la tarea
      */
     private void loadTotalHours(long taskId) {
         Thread thread = new Thread(() -> {
@@ -928,10 +890,6 @@ public class TaskDetailController {
 
     /**
      * Abre el diálogo de edición de un worklog existente.
-     *
-     * @param logId  identificador del worklog
-     * @param log    nodo JSON con los datos actuales del worklog
-     * @param taskId identificador de la tarea
      */
     private void openEditWorkLog(Long logId, JsonNode log, Long taskId) {
         try {
@@ -955,9 +913,6 @@ public class TaskDetailController {
 
     /**
      * Muestra confirmación y elimina un worklog.
-     *
-     * @param logId  identificador del worklog
-     * @param taskId identificador de la tarea
      */
     private void deleteWorkLog(Long logId, Long taskId) {
         Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
@@ -988,9 +943,6 @@ public class TaskDetailController {
     // Acciones FXML
     // -------------------------------------------------------------------------
 
-    /**
-     * Abre el diálogo para añadir un nuevo worklog a la tarea.
-     */
     @FXML
     private void handleAddWorkLog() {
         try {
@@ -1012,9 +964,6 @@ public class TaskDetailController {
         }
     }
 
-    /**
-     * Abre el diálogo de creación de nueva subtarea.
-     */
     @FXML
     private void handleNewSubtask() {
         try {
@@ -1109,9 +1058,6 @@ public class TaskDetailController {
     /**
      * Crea un diálogo modal con el contenido indicado, aplica el tema activo
      * y lo muestra de forma bloqueante.
-     *
-     * @param root contenido raíz del diálogo
-     * @param title título de la ventana
      */
     private void showAsDialog(VBox root, String title) {
         Stage dialog = new Stage();
@@ -1139,9 +1085,6 @@ public class TaskDetailController {
 
     /**
      * Muestra un diálogo de información con el título y mensaje indicados.
-     *
-     * @param title   Título del diálogo.
-     * @param message Mensaje a mostrar.
      */
     private void showAlert(String title, String message) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);

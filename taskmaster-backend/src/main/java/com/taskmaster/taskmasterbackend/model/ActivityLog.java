@@ -32,7 +32,6 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class ActivityLog {
 
-    /** Identificador único del registro, generado automáticamente por la base de datos. */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -45,19 +44,18 @@ public class ActivityLog {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    /** Tipo de acción realizada (CREATE, UPDATE, DELETE, STATUS_CHANGED, etc.). */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private ActionType actionType;
 
-    /** Tipo de entidad afectada: {@code "TASK"}, {@code "SUBTASK"}, {@code "PROJECT"} o {@code "PROFILE"}. */
+    /** Tipo de entidad afectada: {@code "TASK"}, {@code "SUBTASK"} o {@code "PROJECT"}; {@code null} si no hay. */
     @Column
     private String entityType;
 
     /**
      * Identificador de la entidad afectada.
-     * Puede ser {@code null} si la entidad fue eliminada posteriormente,
-     * por eso no se usa una FK real sino un Long simple.
+     * Es {@code null} en los eventos sin entidad asociada. La entidad puede eliminarse
+     * después, por eso no se usa una FK real sino un Long simple.
      */
     @Column
     private Long entityId;
@@ -90,11 +88,6 @@ public class ActivityLog {
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
-    /**
-     * Asigna automáticamente la fecha y hora actuales antes de persistir
-     * el registro por primera vez. JPA llama a este método automáticamente
-     * gracias a {@code @PrePersist}.
-     */
     @PrePersist
     protected void onCreate() {
 

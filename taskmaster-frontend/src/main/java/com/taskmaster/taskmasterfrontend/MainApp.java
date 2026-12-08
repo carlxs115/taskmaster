@@ -51,10 +51,8 @@ public class MainApp extends Application {
 
     private static final Logger log = LoggerFactory.getLogger(MainApp.class);
 
-    /** Tamaños de icono disponibles para la ventana de la aplicación. */
     private static final int[] APP_ICON_SIZES = {16, 24, 32, 48, 64, 128, 256, 512};
 
-    /** Ruta base donde se encuentran los iconos de la aplicación. */
     private static final String APP_ICON_PATH = "/com/taskmaster/taskmasterfrontend/images/app-icon/";
 
     /** Nombre del JAR del backend, debe coincidir con el empaquetado por Maven. */
@@ -66,7 +64,6 @@ public class MainApp extends Application {
     /** Copia de {@link #BACKEND_LOG} del arranque anterior. */
     private static final String BACKEND_LOG_OLD = "backend.old.log";
 
-    /** Puerto del backend, usado para comprobar que está listo aceptando conexiones TCP. */
     private static final int BACKEND_PORT = 8080;
 
     /** Segundos máximos que esperamos a que el backend arranque. */
@@ -201,7 +198,6 @@ public class MainApp extends Application {
         // Registrar scene en ThemeManager (se sobreescribirá al navegar al main)
         ThemeManager.getInstance().setMainScene(scene);
 
-        // Cargar iconos de la aplicación en varios tamaños
         loadAppIcons(stage);
 
         stage.setTitle("TaskMaster");
@@ -353,9 +349,9 @@ public class MainApp extends Application {
     /**
      * Lanza el JAR del backend como proceso hijo.
      *
-     * <p>Resuelve la ruta del JAR del backend buscando en el mismo directorio
-     * que contiene el JAR del frontend. Esto funciona tanto en desarrollo
-     * (carpeta {@code packaging/input}) como en producción (directorio de instalación).</p>
+     * <p>La ruta del JAR sale de la propiedad {@code appdir} (producción, la define el
+     * empaquetado). Sin ella (desarrollo) se busca en {@code taskmaster-backend/target},
+     * a partir de la ubicación del frontend.</p>
      *
      * <p>La salida del backend (stdout y stderr) se vuelca en {@code ~/.taskmaster/backend.log},
      * nuevo en cada arranque; el del arranque anterior pasa a {@code backend.old.log}. Si no
@@ -364,10 +360,9 @@ public class MainApp extends Application {
      * @throws Exception si no se puede construir o lanzar el proceso
      */
     private void startBackend() throws Exception {
-        // Usamos el java.exe del JRE que viene empaquetado con la app
+        // Java del proceso actual (el JRE empaquetado en producción); si falta, JAVA_HOME o PATH
         String javaExe = findJavaExecutable();
 
-        // En producción con jpackage, el app dir se pasa como propiedad del sistema
         Path backendJar;
         String appDir = System.getProperty("appdir");
         if (appDir != null) {
@@ -476,8 +471,6 @@ public class MainApp extends Application {
      * <p>Añade los iconos al {@link Stage} en varios tamaños para que el sistema
      * operativo escoja el más adecuado en cada contexto (barra de tareas,
      * Alt+Tab, esquina de la ventana, etc.).</p>
-     *
-     * @param stage El {@link Stage} al que se añadirán los iconos.
      */
     private void loadAppIcons(Stage stage) {
         for (int size : APP_ICON_SIZES) {

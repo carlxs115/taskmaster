@@ -18,15 +18,10 @@ public final class TaskStyleHelper {
     /** Clase de utilidad, no instanciable. */
     private TaskStyleHelper() {}
 
-    // -------------------------------------------------------------------------
-    // Colores
-    // -------------------------------------------------------------------------
-
     /**
      * Devuelve el color hex asociado a un estado de tarea o proyecto.
      *
      * @param status código de estado (p.ej. {@code "IN_PROGRESS"})
-     * @return color en formato hex
      */
     public static String getStatusColor(String status) {
         return switch (status) {
@@ -43,7 +38,6 @@ public final class TaskStyleHelper {
      * Devuelve el color hex asociado a una prioridad de tarea o proyecto.
      *
      * @param priority código de prioridad (p.ej. {@code "HIGH"})
-     * @return color en formato hex
      */
     public static String getPriorityColor(String priority) {
         return switch (priority) {
@@ -70,16 +64,10 @@ public final class TaskStyleHelper {
         };
     }
 
-    // -------------------------------------------------------------------------
-    // Traducciones
-    // -------------------------------------------------------------------------
-
     /**
      * Traduce un código de estado del backend a su etiqueta localizada.
      *
      * @param status código de estado (p.ej. {@code "TODO"})
-     * @param lm gestor de idioma activo
-     * @return etiqueta localizada
      */
     public static String translateStatus(String status, LanguageManager lm) {
         return switch (status) {
@@ -96,7 +84,6 @@ public final class TaskStyleHelper {
      * Traduce un código de categoría del backend a su etiqueta localizada.
      *
      * @param category código de categoría (PERSONAL, ESTUDIOS, TRABAJO)
-     * @param lm       gestor de idioma
      * @return etiqueta localizada, o el propio código si es desconocido
      */
     public static String translateCategory(String category, LanguageManager lm) {
@@ -112,8 +99,6 @@ public final class TaskStyleHelper {
      * Traduce un código de prioridad del backend a su etiqueta localizada.
      *
      * @param priority código de prioridad (p.ej. {@code "MEDIUM"})
-     * @param lm gestor de idioma activo
-     * @return etiqueta localizada
      */
     public static String translatePriority(String priority, LanguageManager lm) {
         return switch (priority) {
@@ -125,16 +110,11 @@ public final class TaskStyleHelper {
         };
     }
 
-    // -------------------------------------------------------------------------
-    // Tema
-    // -------------------------------------------------------------------------
-
     /**
      * Aplica el tema activo del {@link ThemeManager} a la escena indicada,
      * cargando primero el CSS base y luego el CSS del tema activo si es distinto.
      * Usado por {@code TaskDetailController} y {@code ProjectDetailController}.
      *
-     * @param scene escena a la que aplicar el tema
      * @param context  cualquier objeto con acceso a {@code getClass().getResource()}
      */
     public static void applyThemeToScene(Scene scene, Object context) {

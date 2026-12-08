@@ -30,7 +30,6 @@ public class AvatarService {
     private final UserRepository userRepository;
     private final AvatarStorageService storageService;
 
-    /** Tipos MIME aceptados para las fotos de perfil. */
     private static final Set<String> ALLOWED_MIME_TYPES = Set.of("image/png", "image/jpeg");
 
     /** Tamaño máximo permitido en bytes (2 MB). */
@@ -54,9 +53,6 @@ public class AvatarService {
      * <p>El borrado del anterior se hace <b>después</b> de guardar el nuevo
      * para evitar quedarse sin avatar si falla el guardado.</p>
      *
-     * @param userId identificador del usuario
-     * @param file   fichero multipart recibido del cliente
-     * @return usuario actualizado con el nuevo {@code avatarPath}
      * @throws IOException       si ocurre un error al guardar el fichero en disco
      * @throws BusinessException si el fichero no supera la validación
      * @throws ResourceNotFoundException si el usuario no existe
@@ -80,7 +76,6 @@ public class AvatarService {
 
         String newFilename = storageService.save(file.getBytes(), extension);
 
-        // Actualizamos la BD con el nuevo nombre de fichero
         user.setAvatarPath(newFilename);
         userRepository.save(user);
 
@@ -96,7 +91,6 @@ public class AvatarService {
     /**
      * Obtiene los bytes del avatar de un usuario junto con su tipo MIME.
      *
-     * @param userId identificador del usuario
      * @return {@link AvatarData} con los bytes de la imagen y su Content-Type,
      *         o {@code null} si el usuario no tiene avatar asignado
      * @throws IOException               si ocurre un error al leer el fichero del disco
@@ -108,7 +102,7 @@ public class AvatarService {
 
         String filename = user.getAvatarPath();
 
-        // Si el usuario no tiene avatar asignado devolvemos null, el controlador responderá con 204 No Content
+        // Si el usuario no tiene avatar asignado devolvemos null, el controlador responderá con 404 Not Found
         if (filename == null) return null;
 
         byte[] bytes = storageService.load(filename);
@@ -121,7 +115,6 @@ public class AvatarService {
      * Elimina la foto de perfil de un usuario, tanto del disco como de la base de datos.
      * Si el usuario no tiene avatar asignado, no hace nada.
      *
-     * @param userId identificador del usuario
      * @throws ResourceNotFoundException si el usuario no existe
      */
     @Transactional
@@ -131,7 +124,6 @@ public class AvatarService {
 
         String filename = user.getAvatarPath();
 
-        // Si no tiene avatar no hay nada que borrar
         if (filename == null) return;
 
         // Primero limpiamos la referencia en BD, luego borramos el fichero.
@@ -151,7 +143,6 @@ public class AvatarService {
      * Valida que el fichero no esté vacío, no supere el tamaño máximo
      * y tenga un tipo MIME permitido (PNG o JPEG).
      *
-     * @param file fichero a validar
      * @throws BusinessException si el fichero no supera alguna de las validaciones
      */
     private void validateFile(MultipartFile file) {
@@ -197,7 +188,6 @@ public class AvatarService {
      * Par inmutable de bytes de imagen y Content-Type para la respuesta HTTP.
      * Usado por el controlador para construir la respuesta con el tipo correcto.
      *
-     * @param bytes       contenido binario de la imagen
      * @param contentType tipo MIME de la imagen (p.ej. {@code "image/png"})
      */
     public record AvatarData(byte[] bytes, String contentType) {}

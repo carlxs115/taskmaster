@@ -46,8 +46,6 @@ public class NewSubtaskController {
 
     /**
      * Registra el callback que se ejecutará tras crear la subtarea correctamente.
-     *
-     * @param callback acción a ejecutar al completar la creación
      */
     public void setOnSubtaskCreated(Runnable callback) {
         this.onSubtaskCreated = callback;
@@ -56,7 +54,6 @@ public class NewSubtaskController {
     /**
      * Establece los datos heredados de la tarea padre.
      *
-     * @param parentTaskId identificador de la tarea padre
      * @param projectId    identificador del proyecto, o {@code null} si no tiene
      * @param category     categoría de la tarea padre, usada si no hay proyecto
      */
@@ -101,7 +98,6 @@ public class NewSubtaskController {
         BigDecimal estimatedDuration = parseEstimatedDuration();
         if (estimatedDuration == null && !estimatedDurationField.getText().trim().isEmpty()) return;
 
-        // Convertimos la prioridad localizada a su código de backend
         String p = priorityCombo.getValue();
         String priorityEnum;
         if (p.equals(lm.get("priority.low"))) priorityEnum = "LOW";
@@ -141,8 +137,6 @@ public class NewSubtaskController {
      * <p>Devuelve {@code null} si el campo está vacío (el campo es opcional).
      * Muestra un error y devuelve {@code null} si el valor no es numérico
      * o es inferior al mínimo permitido (0.1 horas).</p>
-     *
-     * @return duración estimada como {@link BigDecimal}, o {@code null} si el campo está vacío
      */
     private BigDecimal parseEstimatedDuration() {
         String text = estimatedDurationField.getText().trim();
@@ -162,8 +156,6 @@ public class NewSubtaskController {
 
     /**
      * Envía la solicitud de creación de la subtarea al backend en un hilo secundario.
-     *
-     * @param body cuerpo de la petición con los datos de la subtarea
      */
     private void createSubtaskAsync(Map<String, Object> body) {
         Thread t = new Thread(() -> {
@@ -188,8 +180,6 @@ public class NewSubtaskController {
 
     /**
      * Muestra un mensaje de error en la etiqueta de error del formulario.
-     *
-     * @param msg Mensaje de error a mostrar.
      */
     private void showError(String msg) {
         errorLabel.setText(msg);
@@ -205,9 +195,6 @@ public class NewSubtaskController {
         errorLabel.setManaged(false);
     }
 
-    /**
-     * Cierra el diálogo actual.
-     */
     private void closeDialog() {
         titleField.getScene().getWindow().hide();
     }

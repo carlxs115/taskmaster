@@ -209,8 +209,6 @@ class EnumCheckMigrationTest {
         assertThat(EnumCheckMigration.class.getMethod("migrate").isAnnotationPresent(PostConstruct.class)).isTrue();
     }
 
-    // ── Utilidades ────────────────────────────────────────────────────────────
-
     private void createActivityLogV100() throws SQLException {
         execute(ACTIVITY_LOG_V100, ACTIVITY_LOG_INDEX);
     }

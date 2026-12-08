@@ -39,9 +39,6 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
     /**
      * Devuelve las tareas raíz activas de un proyecto (sin tarea padre).
      * Usa el índice {@code idx_tasks_project_id} definido en la entidad.
-     *
-     * @param projectId identificador del proyecto
-     * @return lista de tareas raíz activas del proyecto
      */
     List<Task> findByProjectIdAndParentTaskIsNullAndDeletedFalse(Long projectId);
 
@@ -49,28 +46,17 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
      * Devuelve todas las tareas raíz de un proyecto, incluyendo las eliminadas.
      * Se usa para cargar el historial de actividad completo del proyecto,
      * ya que las tareas eliminadas siguen teniendo registros en el log.
-     *
-     * @param projectId identificador del proyecto
-     * @return lista de todas las tareas raíz del proyecto, activas y eliminadas
      */
     @Query("SELECT t FROM Task t WHERE t.project.id = :projectId AND t.parentTask IS NULL")
     List<Task> findByProjectIdAndParentTaskIsNull(@Param("projectId") Long projectId);
 
     /**
      * Devuelve las tareas activas de un proyecto filtradas por estado.
-     *
-     * @param projectId identificador del proyecto
-     * @param status    estado por el que filtrar
-     * @return lista de tareas activas con ese estado
      */
     List<Task> findByProjectIdAndStatusAndDeletedFalse(Long projectId, TaskStatus status);
 
     /**
      * Devuelve las tareas activas de un proyecto filtradas por prioridad.
-     *
-     * @param projectId identificador del proyecto
-     * @param priority  prioridad por la que filtrar
-     * @return lista de tareas activas con esa prioridad
      */
     List<Task> findByProjectIdAndPriorityAndDeletedFalse(Long projectId, TaskPriority priority);
 
@@ -79,9 +65,7 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
      * Se usa en {@code ProjectService.updateProject} para validar que todas las tareas
      * estén completadas o canceladas antes de marcar el proyecto como {@code DONE}.
      *
-     * @param projectId identificador del proyecto
      * @param statuses  lista de estados a excluir de la comprobación
-     * @return {@code true} si existe alguna tarea activa con estado distinto
      */
     boolean existsByProjectIdAndStatusNotInAndDeletedFalse(Long projectId, List<TaskStatus> statuses);
 
@@ -92,19 +76,12 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
     /**
      * Devuelve las tareas raíz activas de un usuario sin proyecto ni tarea padre.
      * Usa el índice {@code idx_tasks_user_id} definido en la entidad.
-     *
-     * @param userId identificador del usuario
-     * @return lista de tareas personales raíz activas
      */
     List<Task> findByUserIdAndProjectIsNullAndParentTaskIsNullAndDeletedFalse(Long userId);
 
     /**
      * Devuelve las tareas raíz activas de un usuario filtradas por categoría,
      * excluyendo las que pertenecen a un proyecto.
-     *
-     * @param userId   identificador del usuario
-     * @param category categoría por la que filtrar
-     * @return lista de tareas personales raíz activas con esa categoría
      */
     List<Task> findByUserIdAndCategoryAndProjectIsNullAndParentTaskIsNullAndDeletedFalse(
             Long userId, TaskCategory category);
@@ -116,10 +93,8 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
      *
      * <p>El {@code LEFT JOIN} conserva las tareas personales, que no tienen proyecto.</p>
      *
-     * @param userId    identificador del usuario
      * @param startDate inicio del rango (inclusive), primer día del mes
      * @param endDate   fin del rango (inclusive), último día del mes
-     * @return lista de tareas con fecha límite en ese rango
      */
     @Query("SELECT t FROM Task t LEFT JOIN t.project p " +
             "WHERE t.user.id = :userId AND t.dueDate BETWEEN :startDate AND :endDate " +
@@ -137,7 +112,6 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
      * <p>El {@code LEFT JOIN FETCH} conserva las tareas personales, que no tienen proyecto, y carga el
      * proyecto en la misma consulta (la vista abierta está desactivada).</p>
      *
-     * @param userId         identificador del usuario
      * @param limit          última fecha límite incluida (sin límite inferior: entran todas las vencidas)
      * @param closedStatuses estados que no cuentan como pendientes (hecha, cancelada)
      * @return lista de tareas ordenada por fecha límite y, a igualdad, por id
@@ -160,9 +134,6 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
      * Devuelve los identificadores de todas las subtareas de las tareas raíz de un proyecto.
      * Recorre la relación parentTask → project en una sola consulta JPQL para evitar N+1.
      * Se usa para cargar el historial de actividad de subtareas de un proyecto de forma eficiente.
-     *
-     * @param projectId identificador del proyecto
-     * @return lista de IDs de subtareas pertenecientes al proyecto
      */
     @Query("SELECT t.id FROM Task t WHERE t.parentTask.id IN " +
             "(SELECT pt.id FROM Task pt WHERE pt.project.id = :projectId)")
@@ -170,18 +141,12 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
 
     /**
      * Devuelve las subtareas activas de una tarea padre.
-     *
-     * @param parentTaskId identificador de la tarea padre
-     * @return lista de subtareas activas
      */
     List<Task> findByParentTaskIdAndDeletedFalse(Long parentTaskId);
 
     /**
      * Devuelve todas las subtareas de una tarea padre, incluyendo las eliminadas.
      * Se usa para cargar el historial de actividad completo de una tarea.
-     *
-     * @param parentTaskId identificador de la tarea padre
-     * @return lista de todas las subtareas, activas y eliminadas
      */
     List<Task> findByParentTaskId(Long parentTaskId);
 
@@ -191,9 +156,7 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
      * (vía {@code hasPendingSubtasks}) para validar que todas las subtareas
      * estén completadas o canceladas antes de marcar la tarea padre como {@code DONE}.
      *
-     * @param parentTaskId identificador de la tarea padre
      * @param statuses     lista de estados a excluir (normalmente {@code DONE} y {@code CANCELLED})
-     * @return {@code true} si existe alguna subtarea activa con estado distinto
      */
     boolean existsByParentTaskIdAndStatusNotInAndDeletedFalse(Long parentTaskId, List<TaskStatus> statuses);
 
@@ -203,9 +166,6 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
 
     /**
      * Devuelve las tareas personales en papelera de un usuario (sin proyecto).
-     *
-     * @param userId identificador del usuario
-     * @return lista de tareas personales eliminadas
      */
     List<Task> findByUserIdAndProjectIsNullAndDeletedTrue(Long userId);
 
@@ -217,7 +177,6 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
      *
      * @param userId     identificador del usuario propietario de las tareas
      * @param cutoffDate fecha límite; se devuelven las tareas eliminadas antes de esta fecha
-     * @return lista de tareas del usuario a eliminar definitivamente
      */
     List<Task> findByUserIdAndDeletedTrueAndDeletedAtBefore(Long userId, LocalDateTime cutoffDate);
 
@@ -226,7 +185,6 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
      * Navega la relación {@code Task → Project → User} para filtrar por usuario.
      *
      * @param userId identificador del usuario propietario del proyecto
-     * @return lista de tareas de proyecto eliminadas
      */
     List<Task> findByProjectUserIdAndDeletedTrue(Long userId);
 
@@ -239,9 +197,6 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
      * a un proyecto en la papelera.
      *
      * <p>El {@code LEFT JOIN} conserva las tareas personales, que no tienen proyecto.</p>
-     *
-     * @param userId identificador del usuario
-     * @return número de tareas activas
      */
     @Query("SELECT COUNT(t) FROM Task t LEFT JOIN t.project p " +
             "WHERE t.user.id = :userId AND t.deleted = false " +
@@ -255,10 +210,6 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
      * para cada estado (TODO, IN_PROGRESS, DONE, CANCELLED).
      *
      * <p>El {@code LEFT JOIN} conserva las tareas personales, que no tienen proyecto.</p>
-     *
-     * @param userId identificador del usuario
-     * @param status estado por el que filtrar
-     * @return número de tareas activas con ese estado
      */
     @Query("SELECT COUNT(t) FROM Task t LEFT JOIN t.project p " +
             "WHERE t.user.id = :userId AND t.status = :status AND t.deleted = false " +
@@ -274,9 +225,7 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
      *
      * <p>El {@code LEFT JOIN} conserva las tareas personales, que no tienen proyecto.</p>
      *
-     * @param userId   identificador del usuario
      * @param statuses estados que entran en el cálculo
-     * @return número de tareas activas con estimación en esos estados
      */
     @Query("SELECT COUNT(t) FROM Task t LEFT JOIN t.project p " +
             "WHERE t.user.id = :userId AND t.deleted = false " +
@@ -290,7 +239,6 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
      * {@link #countActiveEstimatedTasksByStatusIn}. Sin {@code JOIN} a los registros de
      * trabajo, para que la estimación de una tarea no se multiplique por sus registros.
      *
-     * @param userId   identificador del usuario
      * @param statuses estados que entran en el cálculo
      * @return suma de horas estimadas, o {@code 0} si no hay tareas
      */
@@ -373,7 +321,6 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
     /**
      * Devuelve todas las tareas y subtareas activas (no borradas) de un usuario.
      *
-     * @param userId identificador del usuario
      * @return tareas activas del usuario, sin ningún orden concreto
      */
     List<Task> findByUserIdAndDeletedFalse(Long userId);
@@ -385,7 +332,6 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
      * <p>Filtra el dueño de las <b>dos</b> puntas: {@code task_dependencies} no tiene claves
      * foráneas efectivas (ROB-3) y una fila que cruzara usuarios filtraría datos ajenos (SEG-8).</p>
      *
-     * @param userId identificador del usuario
      * @return pares {@code [taskId, dependsOnTaskId]}
      */
     @Query("SELECT t.id, d.id FROM Task t JOIN t.dependencies d " +

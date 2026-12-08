@@ -61,8 +61,6 @@ public class AddWorkLogController {
 
     /**
      * Establece el identificador de la tarea a la que pertenece el worklog.
-     *
-     * @param taskId Identificador de la tarea.
      */
     public void setTaskId(Long taskId) {
         this.taskId = taskId;
@@ -70,8 +68,6 @@ public class AddWorkLogController {
 
     /**
      * Registra el callback que se ejecutará tras guardar correctamente el worklog.
-     *
-     * @param callback Acción a ejecutar al completar el guardado.
      */
     public void setOnWorkLogAdded(Runnable callback) {
         this.onWorkLogAdded = callback;
@@ -97,9 +93,6 @@ public class AddWorkLogController {
 
     /**
      * Precarga el formulario con los datos de un worklog existente para su edición.
-     *
-     * @param logId Identificador del worklog a editar.
-     * @param log   Nodo JSON con los datos actuales del worklog.
      */
     public void initData(Long logId, JsonNode log) {
         this.editingLogId = logId;
@@ -138,7 +131,6 @@ public class AddWorkLogController {
      * Envía los datos del worklog al backend en un hilo secundario.
      *
      * @param endpoint ruta del endpoint (crear o actualizar según {@code editingLogId})
-     * @param body     datos del worklog a enviar
      */
     private void saveWorkLogAsync(String endpoint, Map<String, Object> body) {
         Thread t = new Thread(() -> {
@@ -173,8 +165,6 @@ public class AddWorkLogController {
     /**
      * Valida los campos del formulario y muestra el error correspondiente
      * si alguno no es válido.
-     *
-     * @return {@code true} si todos los campos son válidos, {@code false} en caso contrario.
      */
     private boolean validate() {
         if (datePicker.getValue() == null) {
@@ -205,8 +195,6 @@ public class AddWorkLogController {
 
     /**
      * Muestra un mensaje de error en la etiqueta de error del formulario.
-     *
-     * @param msg Mensaje de error a mostrar.
      */
     private void showError(String msg) {
         errorLabel.setText(msg);
@@ -222,9 +210,6 @@ public class AddWorkLogController {
         errorLabel.setManaged(false);
     }
 
-    /**
-     * Cierra el diálogo actual.
-     */
     private void closeDialog() {
         ((Stage) datePicker.getScene().getWindow()).close();
     }

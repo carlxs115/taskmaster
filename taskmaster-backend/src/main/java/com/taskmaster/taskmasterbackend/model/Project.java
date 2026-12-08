@@ -38,22 +38,17 @@ import java.util.List;
 @AllArgsConstructor
 public class Project {
 
-    /** Identificador único del proyecto, generado automáticamente por la base de datos. */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /**
-     * Nombre del proyecto. No puede estar vacío.
-     * La validación real se realiza en el DTO de request con {@code @Valid}.
-     */
     @Column(nullable = false)
     @NotBlank(message = "El nombre del proyecto es obligatorio")
     private String name;
 
     /**
      * Descripción opcional del proyecto.
-     * Máximo 500 caracteres a nivel de base de datos.
+     * La columna se declara con 500 caracteres, pero SQLite no hace cumplir ese límite.
      */
     @Column(length = 500)
     private String description;
@@ -136,10 +131,6 @@ public class Project {
      */
     private LocalDateTime deletedAt;
 
-    /**
-     * Asigna automáticamente la fecha y hora de creación antes de persistir
-     * la entidad por primera vez.
-     */
     @PrePersist
     protected void onCreate(){
 

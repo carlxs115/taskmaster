@@ -50,8 +50,6 @@ public class EditProjectController {
 
     /**
      * Registra el callback que se ejecutará tras actualizar el proyecto correctamente.
-     *
-     * @param callback acción a ejecutar al completar la actualización
      */
     public void setOnProjectUpdated(Runnable callback) {
         this.onProjectUpdated = callback;
@@ -92,15 +90,11 @@ public class EditProjectController {
     /**
      * Precarga el formulario con el nombre del proyecto e inicia la carga
      * asíncrona del resto de datos desde el backend.
-     *
-     * @param projectId   identificador del proyecto a editar
-     * @param projectName nombre actual del proyecto
      */
     public void initData(Long projectId, String projectName) {
         this.projectId = projectId;
         nameField.setText(projectName);
 
-        // Cargamos los datos completos del proyecto desde el backend
         Thread t = new Thread(() -> {
             try {
                 HttpResponse<String> response = AppContext.getInstance()
@@ -190,8 +184,6 @@ public class EditProjectController {
 
     /**
      * Rellena el formulario con los datos del proyecto recibidos del backend.
-     *
-     * @param project nodo JSON con los datos del proyecto
      */
     private void populateForm(JsonNode project) {
         if (project.has("description") && !project.get("description").isNull()) {
@@ -235,8 +227,6 @@ public class EditProjectController {
      * <p>Devuelve {@code null} si el campo está vacío (el campo es opcional).
      * Muestra un error y devuelve {@code null} si el valor no es numérico
      * o es inferior al mínimo permitido (0.1 horas).</p>
-     *
-     * @return duración estimada como {@link BigDecimal}, o {@code null} si el campo está vacío
      */
     private BigDecimal parseEstimatedDuration() {
         String text = estimatedDurationField.getText().trim();
@@ -254,9 +244,6 @@ public class EditProjectController {
         }
     }
 
-    /**
-     * Cierra el diálogo actual.
-     */
     private void closeDialog() {
         nameField.getScene().getWindow().hide();
     }
@@ -301,8 +288,6 @@ public class EditProjectController {
 
     /**
      * Muestra un mensaje de error en la etiqueta de error del formulario.
-     *
-     * @param message Mensaje de error a mostrar.
      */
     private void showError(String message) {
         errorLabel.setText(message);

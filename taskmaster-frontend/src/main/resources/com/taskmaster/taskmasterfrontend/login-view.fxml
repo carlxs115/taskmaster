@@ -6,7 +6,6 @@
 <VBox xmlns:fx="http://javafx.com/fxml"
       fx:controller="com.taskmaster.taskmasterfrontend.controller.LoginController" styleClass="auth-root">
 
-    <!-- ENCABEZADO OSCURO -->
     <VBox styleClass="auth-header" alignment="CENTER" spacing="8">
         <HBox alignment="CENTER">
             <Label text="Task"   styleClass="auth-title-task"/>
@@ -15,7 +14,6 @@
         <Label text="%login.subtitle" styleClass="auth-subtitle"/>
     </VBox>
 
-    <!-- CUERPO BLANCO -->
     <VBox styleClass="auth-body" spacing="16">
 
         <!-- FORMULARIO -->
@@ -32,17 +30,14 @@
                            styleClass="auth-field"/>
         </VBox>
 
-        <!-- ERROR -->
         <Label fx:id="errorLabel" styleClass="auth-error" visible="false"/>
 
-        <!-- BOTÓN -->
         <Button text="%login.button"
                 fx:id="loginButton"
                 onAction="#handleLogin"
                 styleClass="auth-btn"
                 maxWidth="Infinity"/>
 
-        <!-- ENLACE REGISTRO -->
         <HBox alignment="CENTER" spacing="5">
             <Label text="%login.no.account" styleClass="auth-link-label"/>
             <Hyperlink text="%login.register.link"

@@ -294,10 +294,6 @@ class TaskServiceDuplicateTest {
         assertThat(Character.isHighSurrogate(previo)).isFalse();
     }
 
-    // -------------------------------------------------------------------------
-    // Auxiliares
-    // -------------------------------------------------------------------------
-
     private Long duplicar(Task original, String sufijo) {
         Long id = taskService.duplicateTask(original.getId(), sufijo, propietario.getId()).getId();
         em.flush();

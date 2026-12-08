@@ -15,7 +15,6 @@ import java.util.List;
  *
  * @param ref               referencia local del fichero ({@code t1}, {@code t2}…), solo para
  *                          las dependencias; no es el id de la base de datos
- * @param title             título de la tarea
  * @param description       descripción, o {@code null}
  * @param status            estado; si falta al importar, {@code TODO}
  * @param priority          prioridad; si falta al importar, {@code MEDIUM}

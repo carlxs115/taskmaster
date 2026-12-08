@@ -24,16 +24,14 @@ import java.time.LocalDateTime;
 @Builder
 public class ActivityLogDTO {
 
-    /** Identificador único del registro. */
     private Long id;
 
-    /** Tipo de acción realizada (CREATE, UPDATE, DELETE, STATUS_CHANGED, etc.). */
     private ActionType actionType;
 
     /**
      * Tipo de entidad afectada.
      * Valores posibles: {@code "TASK"}, {@code "SUBTASK"}, {@code "PROJECT"},
-     * {@code "PROFILE"}, o {@code null} para acciones sin entidad (login, logout).
+     * o {@code null} para acciones sin entidad (login, logout, perfil).
      */
     private String entityType;
 
@@ -62,6 +60,5 @@ public class ActivityLogDTO {
      */
     private String newValue;
 
-    /** Fecha y hora exacta en que se registró la actividad. */
     private LocalDateTime createdAt;
 }
