@@ -687,12 +687,9 @@ public class MainController {
             HBox barFill = new HBox();
             barFill.setStyle("-fx-background-color: " + barColor + "; -fx-background-radius: 2px;");
             barFill.setMinHeight(5); barFill.setMaxHeight(5);
-            barFill.setMaxWidth(Double.MAX_VALUE);
+            StackPane.setAlignment(barFill, Pos.CENTER_LEFT);
             barBg.getChildren().add(barFill);
-
-            final double pctF = pct;
-            barBg.widthProperty().addListener((obs, o, n) ->
-                    barFill.setPrefWidth(n.doubleValue() * pctF / 100.0));
+            ProgressBarHelper.bindFill(barBg, barFill, pct);
 
             String pStatus = project.has("status")   && !project.get("status").isNull()
                     ? project.get("status").asText() : "TODO";

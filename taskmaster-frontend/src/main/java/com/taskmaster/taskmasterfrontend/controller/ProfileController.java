@@ -7,6 +7,7 @@ import com.taskmaster.taskmasterfrontend.util.DialogUtil;
 import com.taskmaster.taskmasterfrontend.util.AppContext;
 import com.taskmaster.taskmasterfrontend.util.AvatarView;
 import com.taskmaster.taskmasterfrontend.util.LanguageManager;
+import com.taskmaster.taskmasterfrontend.util.ProgressBarHelper;
 import com.taskmaster.taskmasterfrontend.util.ThemeManager;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
@@ -411,11 +412,7 @@ public class ProfileController {
         }
 
         completionRateLabel.setText(rate + "% " + lm.get("profile.stats.rate").toLowerCase());
-        double fraction = Math.max(0, Math.min(rate, 100)) / 100.0;
-        Region track = (Region) completionBarFill.getParent();
-        // Sin limitar maxWidth, el StackPane del fondo estira el relleno a todo el ancho
-        completionBarFill.setMaxWidth(Region.USE_PREF_SIZE);
-        completionBarFill.prefWidthProperty().bind(track.widthProperty().multiply(fraction));
+        ProgressBarHelper.bindFill((Region) completionBarFill.getParent(), completionBarFill, rate);
 
         renderEstimation(stats);
     }
