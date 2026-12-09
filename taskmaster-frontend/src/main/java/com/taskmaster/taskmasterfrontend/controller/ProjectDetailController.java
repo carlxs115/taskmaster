@@ -8,6 +8,7 @@ import com.taskmaster.taskmasterfrontend.util.AppContext;
 import com.taskmaster.taskmasterfrontend.util.IconCatalog;
 import com.taskmaster.taskmasterfrontend.util.LanguageManager;
 import com.taskmaster.taskmasterfrontend.util.MenuButtonFactory;
+import com.taskmaster.taskmasterfrontend.util.ProgressBarHelper;
 import com.taskmaster.taskmasterfrontend.util.TaskStyleHelper;
 import org.kordamp.ikonli.javafx.FontIcon;
 import javafx.animation.PauseTransition;
@@ -228,7 +229,7 @@ public class ProjectDetailController {
             statDoneNum.setText("0");
             statOverdueNum.setText("0");
             progressLabel.setText("0%");
-            progressBarFill.setPrefWidth(0);
+            ProgressBarHelper.bindFill(progressBarBg, progressBarFill, 0);
             return;
         }
 
@@ -262,8 +263,7 @@ public class ProjectDetailController {
 
         double pct = total > 0 ? (double) done / total * 100 : 0;
         progressLabel.setText(Math.round(pct) + "%");
-        progressBarBg.widthProperty().addListener((obs, o, n) ->
-                progressBarFill.setPrefWidth(n.doubleValue() * pct / 100.0));
+        ProgressBarHelper.bindFill(progressBarBg, progressBarFill, pct);
 
         int idx = 0;
         for (JsonNode task : tasks) {

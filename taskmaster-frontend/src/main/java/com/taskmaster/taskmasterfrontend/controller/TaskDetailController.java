@@ -558,9 +558,7 @@ public class TaskDetailController {
 
         progressBarBg.setVisible(true);
         progressBarBg.setManaged(true);
-        double pct = (double) done / total;
-        progressBarBg.widthProperty().addListener((obs, o, n) ->
-                progressBarFill.setPrefWidth(n.doubleValue() * pct));
+        ProgressBarHelper.bindFill(progressBarBg, progressBarFill, done * 100.0 / total);
 
         for (JsonNode subtask : subtasks) {
             subtaskContainer.getChildren().add(createSubtaskRow(subtask, parentTaskId));
