@@ -138,6 +138,33 @@ class UserServiceTest {
     }
 
     @Test
+    void registerConClaveDeMasDe72BytesNoCreaNada() {
+        long antes = userRepository.count();
+
+        // 37 «ñ» son 37 caracteres pero 74 bytes: el límite es de bytes
+        for (String larga : List.of("a".repeat(73), "ñ".repeat(37))) {
+            assertThatThrownBy(() -> userService.register("nuevo", "nuevo@example.com", larga, NACIMIENTO))
+                    .isInstanceOf(BusinessException.class);
+        }
+
+        assertThat(userRepository.count()).isEqualTo(antes);
+    }
+
+    @Test
+    void registerAdmiteUnaClaveDe72Bytes() {
+        String ascii = "a".repeat(72);
+        String conTildes = "ñ".repeat(36);
+
+        Long idAscii = userService.register("ascii", "ascii@example.com", ascii, NACIMIENTO).getId();
+        Long idConTildes = userService.register("tildes", "tildes@example.com", conTildes, NACIMIENTO).getId();
+        em.flush();
+        em.clear();
+
+        assertThat(passwordEncoder.matches(ascii, enBd(idAscii).getPassword())).isTrue();
+        assertThat(passwordEncoder.matches(conTildes, enBd(idConTildes).getPassword())).isTrue();
+    }
+
+    @Test
     void findByUsernameDevuelveElUsuarioOLanzaNoEncontrado() {
         assertThat(userService.findByUsername("propietario").getId()).isEqualTo(propietario.getId());
         assertThatThrownBy(() -> userService.findByUsername("nadie"))
@@ -226,6 +253,32 @@ class UserServiceTest {
 
         assertThat(enBd(propietario.getId()).getPassword()).isEqualTo(antes);
         verifyNoInteractions(activityLogService);
+    }
+
+    @Test
+    void changePasswordConClaveNuevaDeMasDe72BytesNoCambiaNada() {
+        String antes = enBd(propietario.getId()).getPassword();
+
+        for (String larga : List.of("a".repeat(73), "ñ".repeat(37))) {
+            assertThatThrownBy(() -> userService.changePassword(propietario.getId(), CLAVE, larga))
+                    .isInstanceOf(BusinessException.class);
+        }
+        em.flush();
+        em.clear();
+
+        assertThat(enBd(propietario.getId()).getPassword()).isEqualTo(antes);
+        verifyNoInteractions(activityLogService);
+    }
+
+    @Test
+    void changePasswordAdmiteUnaClaveDe72Bytes() {
+        String nueva = "a".repeat(72);
+
+        userService.changePassword(propietario.getId(), CLAVE, nueva);
+        em.flush();
+        em.clear();
+
+        assertThat(passwordEncoder.matches(nueva, enBd(propietario.getId()).getPassword())).isTrue();
     }
 
     @Test
