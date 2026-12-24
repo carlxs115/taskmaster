@@ -16,6 +16,7 @@ import javafx.scene.input.KeyCode;
 import javafx.stage.Stage;
 
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.HashMap;
 
@@ -61,7 +62,8 @@ public class RegisterController {
     /**
      * Valida el formulario y envía la solicitud de registro al backend.
      *
-     * <p>Comprueba que todos los campos estén rellenos, que se haya
+     * <p>Comprueba que todos los campos estén rellenos, que la contraseña
+     * tenga al menos 6 caracteres y no supere los 72 bytes, que se haya
      * seleccionado una fecha de nacimiento y que el usuario tenga al menos
      * 14 años. Si el registro es exitoso, navega a la pantalla de login.</p>
      */
@@ -79,6 +81,12 @@ public class RegisterController {
 
         if (password.length() < 6) {
             showError(lm.get("common.error.password.length"));
+            return;
+        }
+
+        // BCrypt no admite más de 72 bytes UTF-8 (una «ñ» ocupa dos)
+        if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
+            showError(lm.get("common.error.password.too.long"));
             return;
         }
 

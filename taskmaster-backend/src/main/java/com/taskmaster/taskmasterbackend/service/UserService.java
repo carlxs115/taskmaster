@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -35,6 +36,9 @@ public class UserService {
 
     /** Estados de tarea terminada que entran en la desviación de la estimación (FUN-4). */
     static final List<TaskStatus> FINISHED_STATUSES = List.of(TaskStatus.DONE, TaskStatus.SUBMITTED);
+
+    /** Longitud máxima que BCrypt admite al cifrar, en bytes UTF-8 (no en caracteres). */
+    private static final int MAX_PASSWORD_BYTES = 72;
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -60,7 +64,8 @@ public class UserService {
      * </ol>
      *
      * @param password  contraseña en texto plano (se cifrará antes de persistir)
-     * @throws BusinessException si el username o el email ya están en uso
+     * @throws BusinessException si el username o el email ya están en uso, o si la
+     *                           contraseña supera los 72 bytes
      */
     @Transactional
     public User register(String username, String email, String password, LocalDate birthDate) {
@@ -79,7 +84,7 @@ public class UserService {
         User user = User.builder()
                 .username(username)
                 .email(email)
-                .password(passwordEncoder.encode(password)) // Cifrado BCrypt
+                .password(encodePassword(password)) // Cifrado BCrypt
                 .birthDate(birthDate)
                 .settings(settings)
                 .build();
@@ -221,7 +226,8 @@ public class UserService {
      *
      * @param currentPassword contraseña actual en texto plano para verificación
      * @param newPassword     nueva contraseña en texto plano (se cifrará con BCrypt)
-     * @throws BusinessException si la contraseña actual no es correcta
+     * @throws BusinessException si la contraseña actual no es correcta o si la nueva
+     *                           supera los 72 bytes
      */
     @Transactional
     public void changePassword(Long userId, String currentPassword, String newPassword) {
@@ -233,11 +239,23 @@ public class UserService {
             throw new BusinessException("La contraseña actual no es correcta");
         }
 
-        user.setPassword(passwordEncoder.encode(newPassword));
+        user.setPassword(encodePassword(newPassword));
         userRepository.save(user);
 
         activityLogService.log(userId, ActionType.PASSWORD_CHANGED);
         log.info("Contraseña actualizada para usuario id: {}", userId);
+    }
+
+    /**
+     * Cifra una contraseña con BCrypt tras comprobar que no supera su límite.
+     *
+     * @throws BusinessException si la contraseña supera los 72 bytes
+     */
+    private String encodePassword(String rawPassword) {
+        if (rawPassword.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
+            throw new BusinessException("La contraseña no puede superar los 72 bytes");
+        }
+        return passwordEncoder.encode(rawPassword);
     }
 
     /**
