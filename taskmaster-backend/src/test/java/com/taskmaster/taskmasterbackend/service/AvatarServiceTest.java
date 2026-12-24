@@ -13,6 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockMultipartFile;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Optional;
 
@@ -30,6 +31,7 @@ import static org.mockito.Mockito.when;
 /**
  * Tests de {@link AvatarService} (CAL-4): validación del fichero subido, orden
  * entre disco y base de datos, lectura y borrado de la foto de perfil.
+ * La comprobación de la firma PNG o JPEG del contenido es de SEG-10.
  *
  * @author Carlos
  */
@@ -42,6 +44,9 @@ class AvatarServiceTest {
     /** Firmas reales de PNG y JPEG, seguidas de un par de bytes cualquiera. */
     private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n', 1, 2};
     private static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 1, 2};
+
+    private static final String TIPO_NO_PERMITIDO =
+            "Tipo de fichero no permitido. Solo se aceptan PNG y JPEG.";
 
     @Mock
     private UserRepository userRepository;
@@ -121,6 +126,41 @@ class AvatarServiceTest {
                 .isInstanceOf(BusinessException.class);
 
         verifyNoInteractions(userRepository, storageService);
+    }
+
+    @Test
+    void rechazaContenidoQueNoEsPngNiJpeg() {
+        lenient().when(userRepository.findById(USER_ID))
+                .thenReturn(Optional.of(usuario("viejo.png")));
+
+        for (String texto : new String[] {
+                "esto es texto plano", "<svg onload=\"alert(1)\"></svg>", "GIF89a\1\0\1\0", "%PDF-1.7"}) {
+            rechazaPorContenido(texto.getBytes(StandardCharsets.US_ASCII));
+        }
+    }
+
+    @Test
+    void rechazaUnaFirmaIncompleta() {
+        lenient().when(userRepository.findById(USER_ID))
+                .thenReturn(Optional.of(usuario("viejo.png")));
+
+        rechazaPorContenido(Arrays.copyOf(PNG, 7));
+        rechazaPorContenido(Arrays.copyOf(JPEG, 2));
+    }
+
+    @Test
+    void laExtensionSaleDeLaFirmaYNoDelTipoDeclarado() throws IOException {
+        existente(null);
+        when(storageService.save(JPEG, "jpg")).thenReturn("nuevo.jpg");
+        when(storageService.save(PNG, "png")).thenReturn("nuevo.png");
+
+        assertThat(avatarService.uploadAvatar(USER_ID, fichero("image/png", JPEG)).getAvatarPath())
+                .isEqualTo("nuevo.jpg");
+        assertThat(avatarService.uploadAvatar(USER_ID, fichero("image/jpeg", PNG)).getAvatarPath())
+                .isEqualTo("nuevo.png");
+
+        verify(storageService).save(JPEG, "jpg");
+        verify(storageService).save(PNG, "png");
     }
 
     @Test
@@ -215,6 +255,20 @@ class AvatarServiceTest {
         User usuario = usuario(avatarPath);
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(usuario));
         return usuario;
+    }
+
+    /**
+     * Comprueba que esos bytes se rechazan, se declaren como PNG o como JPEG,
+     * sin tocar el disco ni el avatar anterior.
+     */
+    private void rechazaPorContenido(byte[] bytes) {
+        for (String tipo : new String[] {"image/png", "image/jpeg"}) {
+            assertThatThrownBy(() -> avatarService.uploadAvatar(USER_ID, fichero(tipo, bytes)))
+                    .isInstanceOf(BusinessException.class)
+                    .hasMessage(TIPO_NO_PERMITIDO);
+        }
+        verify(userRepository, never()).save(any());
+        verifyNoInteractions(storageService);
     }
 
     private static User usuario(String avatarPath) {
