@@ -176,6 +176,11 @@ public class SecurityController {
             showError(lm.get("common.error.password.length"));
             return;
         }
+        // BCrypt no admite más de 72 bytes UTF-8 (una «ñ» ocupa dos)
+        if (newPass.getBytes(StandardCharsets.UTF_8).length > 72) {
+            showError(lm.get("common.error.password.too.long"));
+            return;
+        }
 
         Thread t = new Thread(() -> {
             try {
