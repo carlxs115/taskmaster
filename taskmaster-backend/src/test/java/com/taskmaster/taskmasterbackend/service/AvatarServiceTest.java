@@ -130,22 +130,22 @@ class AvatarServiceTest {
 
     @Test
     void rechazaContenidoQueNoEsPngNiJpeg() {
-        lenient().when(userRepository.findById(USER_ID))
-                .thenReturn(Optional.of(usuario("viejo.png")));
+        User usuario = usuario("viejo.png");
+        lenient().when(userRepository.findById(USER_ID)).thenReturn(Optional.of(usuario));
 
         for (String texto : new String[] {
                 "esto es texto plano", "<svg onload=\"alert(1)\"></svg>", "GIF89a\1\0\1\0", "%PDF-1.7"}) {
-            rechazaPorContenido(texto.getBytes(StandardCharsets.US_ASCII));
+            rechazaPorContenido(usuario, texto.getBytes(StandardCharsets.US_ASCII));
         }
     }
 
     @Test
     void rechazaUnaFirmaIncompleta() {
-        lenient().when(userRepository.findById(USER_ID))
-                .thenReturn(Optional.of(usuario("viejo.png")));
+        User usuario = usuario("viejo.png");
+        lenient().when(userRepository.findById(USER_ID)).thenReturn(Optional.of(usuario));
 
-        rechazaPorContenido(Arrays.copyOf(PNG, 7));
-        rechazaPorContenido(Arrays.copyOf(JPEG, 2));
+        rechazaPorContenido(usuario, Arrays.copyOf(PNG, 7));
+        rechazaPorContenido(usuario, Arrays.copyOf(JPEG, 2));
     }
 
     @Test
@@ -261,12 +261,13 @@ class AvatarServiceTest {
      * Comprueba que esos bytes se rechazan, se declaren como PNG o como JPEG,
      * sin tocar el disco ni el avatar anterior.
      */
-    private void rechazaPorContenido(byte[] bytes) {
+    private void rechazaPorContenido(User usuario, byte[] bytes) {
         for (String tipo : new String[] {"image/png", "image/jpeg"}) {
             assertThatThrownBy(() -> avatarService.uploadAvatar(USER_ID, fichero(tipo, bytes)))
                     .isInstanceOf(BusinessException.class)
                     .hasMessage(TIPO_NO_PERMITIDO);
         }
+        assertThat(usuario.getAvatarPath()).isEqualTo("viejo.png");
         verify(userRepository, never()).save(any());
         verifyNoInteractions(storageService);
     }
