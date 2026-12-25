@@ -856,12 +856,13 @@ public class MainController {
                 } else if (sortCrit.equals(lm.get("id"))) {
                     cmp = Long.compare(a.get("id").asLong(), b.get("id").asLong());
                 } else if (sortCrit.equals(lm.get("common.duedate"))) {
-                    // Las tareas sin fecha límite van al final
+                    // Las tareas sin fecha límite van al final en los dos sentidos:
+                    // se devuelve aquí para que la dirección no invierta su posición
                     boolean aH = a.has("dueDate") && !a.get("dueDate").isNull();
                     boolean bH = b.has("dueDate") && !b.get("dueDate").isNull();
-                    if (!aH && !bH) cmp = 0;
-                    else if (!aH) cmp = 1;
-                    else if (!bH) cmp = -1;
+                    if (!aH && !bH) return 0;
+                    else if (!aH) return 1;
+                    else if (!bH) return -1;
                     else cmp = a.get("dueDate").asText().compareTo(b.get("dueDate").asText());
                 } else if (sortCrit.equals(lm.get("common.priority"))) {
                     cmp = Integer.compare(
