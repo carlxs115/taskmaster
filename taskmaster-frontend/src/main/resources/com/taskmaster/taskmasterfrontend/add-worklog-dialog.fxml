@@ -15,7 +15,7 @@
         </VBox>
         <VBox spacing="6" HBox.hgrow="ALWAYS">
             <Label text="%worklog.hours" styleClass="dialog-field-label"/>
-            <TextField fx:id="hoursField" promptText="ej. 1.5" styleClass="dialog-field"/>
+            <TextField fx:id="hoursField" promptText="%worklog.hours.prompt" styleClass="dialog-field"/>
         </VBox>
     </HBox>
     <VBox spacing="6">
