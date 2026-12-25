@@ -177,6 +177,7 @@ public class ThemeManager {
             case NOCHE           -> "#080808";
             case VIGILANTE       -> "#0a0a00";
             case HACKER          -> "#020b02";
+            case DRAGONSLAYER    -> "#080808";
             case LUZ             -> "#000000";
             default              -> "#f0f0f5"; // temas claros
         };
