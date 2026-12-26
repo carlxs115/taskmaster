@@ -1,7 +1,6 @@
 package com.taskmaster.taskmasterbackend.service;
 
 import com.taskmaster.taskmasterbackend.dto.WorkLogDTO;
-import com.taskmaster.taskmasterbackend.exception.BusinessException;
 import com.taskmaster.taskmasterbackend.exception.ResourceNotFoundException;
 import com.taskmaster.taskmasterbackend.model.Task;
 import com.taskmaster.taskmasterbackend.model.User;
@@ -33,9 +32,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * registros de trabajo y su total de horas; si la tarea es de otro usuario se
  * responde igual que si no existiera.</p>
  *
- * <p>CAL-4: alta, edición y borrado de registros, y total de horas. En las
- * escrituras sobre datos ajenos se admite cualquiera de las dos excepciones de
- * rechazo y se comprueba que no cambia nada.</p>
+ * <p>CAL-4: alta, edición y borrado de registros, y total de horas. Las
+ * escrituras sobre datos ajenos también responden como si no existieran (SEG-12)
+ * y se comprueba que no cambia nada.</p>
  *
  * <p>Usa los repositorios reales contra la SQLite temporal que inyecta
  * {@code validar.sh}.</p>
@@ -157,7 +156,8 @@ class WorkLogServiceTest {
         long antes = totalRegistros();
 
         assertThatThrownBy(() -> workLogService.create(padre.getId(), dto(null, "0.5", "x"), ajeno.getId()))
-                .isInstanceOfAny(BusinessException.class, ResourceNotFoundException.class);
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Tarea no encontrada con id: " + padre.getId());
         em.flush();
         em.clear();
 
@@ -198,7 +198,8 @@ class WorkLogServiceTest {
         Long id = registroDelPadre().getId();
 
         assertThatThrownBy(() -> workLogService.update(id, dto(null, "0.5", "cambiado"), ajeno.getId()))
-                .isInstanceOfAny(BusinessException.class, ResourceNotFoundException.class);
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Registro de trabajo no encontrado con id: " + id);
         em.flush();
         em.clear();
 
@@ -229,7 +230,8 @@ class WorkLogServiceTest {
         Long id = registroDelPadre().getId();
 
         assertThatThrownBy(() -> workLogService.delete(id, ajeno.getId()))
-                .isInstanceOfAny(BusinessException.class, ResourceNotFoundException.class);
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Registro de trabajo no encontrado con id: " + id);
         em.flush();
         em.clear();
 
