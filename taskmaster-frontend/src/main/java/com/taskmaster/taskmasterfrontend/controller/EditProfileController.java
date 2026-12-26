@@ -100,6 +100,7 @@ public class EditProfileController {
 
     /**
      * Valida los campos del formulario y envía los datos actualizados al backend.
+     * El nombre de usuario solo puede contener {@code @} si es el que ya tenía la cuenta.
      * Si la operación es exitosa, actualiza el username en {@link AppContext},
      * refresca las credenciales del servicio API y cierra el diálogo.
      */
@@ -111,6 +112,12 @@ public class EditProfileController {
 
         if (username.isEmpty() || email.isEmpty() || birthDate == null) {
             showError(lm.get("edit.profile.error.fields"));
+            return;
+        }
+
+        // Una cuenta antigua puede conservar su nombre con @
+        if (username.contains("@") && !username.equals(AppContext.getInstance().getCurrentUsername())) {
+            showError(lm.get("common.error.username.at"));
             return;
         }
 
