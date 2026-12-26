@@ -6,7 +6,7 @@
       fx:controller="com.taskmaster.taskmasterfrontend.controller.AddWorkLogController"
       spacing="16" styleClass="dialog-root">
 
-    <Label text="%common.worklog.add.title" styleClass="dialog-title"/>
+    <Label fx:id="titleLabel" text="%common.worklog.add.title" styleClass="dialog-title"/>
 
     <HBox spacing="12">
         <VBox spacing="6" HBox.hgrow="ALWAYS">
