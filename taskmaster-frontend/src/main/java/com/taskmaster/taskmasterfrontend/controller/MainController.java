@@ -710,7 +710,12 @@ public class MainController {
             );
 
             item.getChildren().addAll(nameRow, barBg, metaRow);
-            item.setOnMouseClicked(e -> openProjectDetail(project));
+            item.setOnMouseClicked(e -> {
+                selectedProjectId = project.get("id").asLong();
+                selectedCategory = null;
+                setSidebarProjectActive(selectedProjectId);
+                openProjectDetail(project);
+            });
             panel.getChildren().add(item);
         }
         return panel;
