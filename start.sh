@@ -39,8 +39,14 @@ fi
 
 # Arranca el frontend (bloquea hasta que el usuario cierra la app)
 echo "Arrancando TaskMaster..."
-cd taskmaster-frontend
-./mvnw -q -B javafx:run
+cd taskmaster-frontend || exit 1
+./mvnw -q -B javafx:run || {
+    codigo=$?
+    echo ""
+    echo "✗ TaskMaster terminó con un error (código $codigo)."
+    echo "  Para ver el detalle: cd taskmaster-frontend && ./mvnw javafx:run"
+    exit "$codigo"
+}
 
 echo ""
 echo "✓ TaskMaster cerrado."
