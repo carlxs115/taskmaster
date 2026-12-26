@@ -1745,12 +1745,7 @@ public class MainController {
      * y desactiva el resto de botones del sidebar y filas de proyectos.
      */
     private void setSidebarProjectActive(Long projectId) {
-        // Desactivar todos los botones fijos del sidebar
-        for (Button btn : new Button[]{btnHome, btnAllTasks, btnPersonal,
-                btnEstudios, btnTrabajo, btnSettings, btnSecurity, btnTrash}) {
-            btn.getStyleClass().removeAll(SIDEBAR_ACTIVE);
-            if (!btn.getStyleClass().contains(SIDEBAR_INACTIVE)) btn.getStyleClass().add(SIDEBAR_INACTIVE);
-        }
+        deactivateSidebarButtons();
 
         for (Node node : projectListContainer.getChildren()) {
             if (!(node instanceof HBox row)) continue;
@@ -1774,15 +1769,22 @@ public class MainController {
     }
 
     /**
-     * Elimina la selección activa de todos los botones del sidebar
-     * y de todas las filas de proyectos dinámicos.
+     * Quita la marca de activo a todos los botones fijos del sidebar.
      */
-    private void clearSidebarSelection() {
+    private void deactivateSidebarButtons() {
         for (Button btn : new Button[]{btnHome, btnAllTasks, btnPersonal, btnEstudios,
                 btnTrabajo, btnCalendar, btnSettings, btnSecurity, btnTrash, btnHelp}) {
             btn.getStyleClass().removeAll(SIDEBAR_ACTIVE);
             if (!btn.getStyleClass().contains(SIDEBAR_INACTIVE)) btn.getStyleClass().add(SIDEBAR_INACTIVE);
         }
+    }
+
+    /**
+     * Elimina la selección activa de todos los botones del sidebar
+     * y de todas las filas de proyectos dinámicos.
+     */
+    private void clearSidebarSelection() {
+        deactivateSidebarButtons();
 
         for (Node node : projectListContainer.getChildren()) {
             if (!(node instanceof HBox row)) continue;
