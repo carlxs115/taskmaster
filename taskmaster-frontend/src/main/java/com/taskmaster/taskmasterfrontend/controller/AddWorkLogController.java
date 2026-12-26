@@ -84,7 +84,7 @@ public class AddWorkLogController {
         activityTypeCombo.setValue(lm.get("activity.DEVELOPMENT"));
         datePicker.setValue(LocalDate.now());
         hoursField.textProperty().addListener((obs, oldVal, newVal) -> {
-            if (!newVal.matches("\\d*\\.?\\d*")) {
+            if (!newVal.matches("\\d*[.,]?\\d*")) {
                 hoursField.setText(oldVal);
             }
         });
@@ -112,7 +112,7 @@ public class AddWorkLogController {
         if (!validate()) return;
         hideError();
 
-        BigDecimal hours       = new BigDecimal(hoursField.getText().trim());
+        BigDecimal hours       = new BigDecimal(normalizedHours());
         String activityType    = getActivityTypes().get(activityTypeCombo.getValue());
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("date",         datePicker.getValue().toString());
@@ -171,7 +171,7 @@ public class AddWorkLogController {
             showError(lm.get("worklog.error.date"));
             return false;
         }
-        String hoursText = hoursField.getText().trim();
+        String hoursText = normalizedHours();
         if (hoursText.isEmpty()) {
             showError(lm.get("worklog.error.hours.empty"));
             return false;
@@ -191,6 +191,14 @@ public class AddWorkLogController {
             return false;
         }
         return true;
+    }
+
+    /**
+     * Devuelve el texto del campo de horas sin espacios y con la coma decimal
+     * convertida en punto, que es lo que admite {@link BigDecimal}.
+     */
+    private String normalizedHours() {
+        return hoursField.getText().trim().replace(',', '.');
     }
 
     /**
