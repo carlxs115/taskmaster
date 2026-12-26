@@ -26,13 +26,16 @@ public class UpdateProfileRequest {
     /**
      * Nuevo nombre de usuario.
      * Debe ser único en el sistema si ha cambiado respecto al actual.
+     * No puede contener {@code @}: lo valida {@code UserService} y no una anotación,
+     * para que las cuentas antiguas puedan conservar su nombre.
      */
     @NotBlank(message = "El nombre de usuario es obligatorio")
     private String username;
 
     /**
      * Nuevo correo electrónico.
-     * Debe ser único en el sistema si ha cambiado respecto al actual.
+     * Debe ser único en el sistema si ha cambiado respecto al actual,
+     * y no coincidir con el nombre de otra cuenta.
      */
     @Email(message = "El email no es válido")
     @NotBlank(message = "El email es obligatorio")

@@ -23,13 +23,15 @@ public class RegisterRequest {
     /**
      * Nombre de usuario elegido.
      * Debe ser único en el sistema (validado en {@code UserService.register}).
+     * No puede contener {@code @}: lo valida {@code UserService} y no una anotación,
+     * para que las cuentas antiguas puedan conservar su nombre.
      */
     @NotBlank(message = "El nombre de usuario es obligatorio")
     private String username;
 
     /**
      * Correo electrónico del usuario.
-     * Debe ser único y tener formato válido.
+     * Debe ser único, tener formato válido y no coincidir con el nombre de otra cuenta.
      */
     @Email(message = "El email no es válido")
     @NotBlank(message = "El email es obligatorio")

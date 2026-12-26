@@ -57,25 +57,31 @@ public class UserService {
      *
      * <p>Pasos que realiza:</p>
      * <ol>
-     *   <li>Valida que el username y email no estén ya en uso</li>
+     *   <li>Valida que el username no contenga {@code @}</li>
+     *   <li>Valida que el username y email no estén ya en uso, y que el email no sea
+     *       el username de otra cuenta</li>
      *   <li>Cifra la contraseña con BCrypt</li>
      *   <li>Crea la configuración por defecto del usuario ({@link UserSettings})</li>
      *   <li>Persiste el usuario con su configuración en cascada</li>
      * </ol>
      *
      * @param password  contraseña en texto plano (se cifrará antes de persistir)
-     * @throws BusinessException si el username o el email ya están en uso, o si la
-     *                           contraseña supera los 72 bytes
+     * @throws BusinessException si el username contiene {@code @}, si el username o el
+     *                           email ya están en uso, si el email es el username de otra
+     *                           cuenta o si la contraseña supera los 72 bytes
      */
     @Transactional
     public User register(String username, String email, String password, LocalDate birthDate) {
+
+        validateNewUsername(username);
 
         // Comprobamos unicidad antes de intentar persistir para dar mensajes claros
         if (userRepository.existsByUsername(username)) {
             throw new BusinessException("El nombre de usuario ya está en uso");
         }
 
-        if (userRepository.existsByEmail(email)) {
+        // Si el email fuera el username de otra cuenta, el login con él llevaría a esa otra
+        if (userRepository.existsByEmail(email) || userRepository.existsByUsername(email)) {
             throw new BusinessException("El email ya está registrado");
         }
 
@@ -124,21 +130,34 @@ public class UserService {
 
     /**
      * Actualiza el perfil del usuario (username, email y fecha de nacimiento).
-     * Valida que el nuevo username y email no estén en uso por otro usuario distinto.
+     * Valida que el nuevo username no contenga {@code @}, que el nuevo username y email no
+     * estén en uso por otro usuario distinto y que el nuevo email no sea el username de otro.
      *
-     * @throws BusinessException si el username o el email ya están en uso por otro usuario
+     * <p>Solo se validan los valores que cambian: una cuenta anterior a esta regla puede
+     * conservar un username con {@code @}.</p>
+     *
+     * @throws BusinessException si el nuevo username contiene {@code @}, si el username o el
+     *                           email ya están en uso por otro usuario o si el email es el
+     *                           username de otro usuario
      */
     @Transactional
     public User updateProfile(Long userId, String username, String email, LocalDate birthDate) {
         User user = findById(userId);
 
-        // Solo validamos unicidad si el valor ha cambiado respecto al actual.
+        // Solo validamos si el valor ha cambiado respecto al actual.
         // Si el usuario envía su propio username actual, no debe fallar.
-        if (!user.getUsername().equals(username) && userRepository.existsByUsername(username)) {
-            throw new BusinessException("El nombre de usuario ya está en uso");
+        if (!user.getUsername().equals(username)) {
+            validateNewUsername(username);
+            if (userRepository.existsByUsername(username)) {
+                throw new BusinessException("El nombre de usuario ya está en uso");
+            }
         }
-        if (!user.getEmail().equals(email) && userRepository.existsByEmail(email)) {
-            throw new BusinessException("El email ya está en uso");
+        if (!user.getEmail().equals(email)) {
+            // El email puede ser el username de la propia cuenta, pero no el de otra
+            boolean isOtherUsername = !user.getUsername().equals(email) && userRepository.existsByUsername(email);
+            if (isOtherUsername || userRepository.existsByEmail(email)) {
+                throw new BusinessException("El email ya está en uso");
+            }
         }
 
         user.setUsername(username);
@@ -150,6 +169,21 @@ public class UserService {
         activityLogService.log(userId, ActionType.PROFILE_UPDATED);
 
         return saved;
+    }
+
+    /**
+     * Comprueba que un username nuevo no contiene {@code @}, para que nunca pueda ser igual
+     * a un email.
+     *
+     * <p>El login acepta username o email y busca antes por username: una cuenta llamada como
+     * el email de otra impediría a esta entrar con su email.</p>
+     *
+     * @throws BusinessException si el username contiene {@code @}
+     */
+    private static void validateNewUsername(String username) {
+        if (username.contains("@")) {
+            throw new BusinessException("El nombre de usuario no puede contener @");
+        }
     }
 
     // -------------------------------------------------------------------------

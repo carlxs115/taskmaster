@@ -1,5 +1,6 @@
 package com.taskmaster.taskmasterbackend.service;
 
+import com.taskmaster.taskmasterbackend.dto.request.UpdateProfileRequest;
 import com.taskmaster.taskmasterbackend.exception.BusinessException;
 import com.taskmaster.taskmasterbackend.exception.ResourceNotFoundException;
 import com.taskmaster.taskmasterbackend.model.ActivityLog;
@@ -19,6 +20,9 @@ import com.taskmaster.taskmasterbackend.repository.ProjectRepository;
 import com.taskmaster.taskmasterbackend.repository.TaskRepository;
 import com.taskmaster.taskmasterbackend.repository.UserRepository;
 import com.taskmaster.taskmasterbackend.repository.WorkLogRepository;
+import com.taskmaster.taskmasterbackend.security.UserDetailsServiceImpl;
+import jakarta.validation.Validation;
+import jakarta.validation.ValidatorFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,6 +59,7 @@ class UserServiceTest {
 
     private static final String CLAVE = "clave-actual";
     private static final LocalDate NACIMIENTO = LocalDate.of(2000, 1, 1);
+    private static final String ERROR_ARROBA = "El nombre de usuario no puede contener @";
 
     @Autowired
     private TestEntityManager em;
@@ -135,6 +140,53 @@ class UserServiceTest {
                 .isInstanceOf(BusinessException.class);
 
         assertThat(userRepository.count()).isEqualTo(antes);
+    }
+
+    @Test
+    void registerConElEmailDeOtroComoNombreNoCreaNada() {
+        long antes = userRepository.count();
+
+        assertThatThrownBy(() -> userService.register("propietario@example.com", "otro@example.com", CLAVE, NACIMIENTO))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage(ERROR_ARROBA);
+
+        assertThat(userRepository.count()).isEqualTo(antes);
+        assertThat(usuarioDelLogin("propietario@example.com")).isEqualTo("propietario");
+    }
+
+    @Test
+    void registerConArrobaEnElNombreNoCreaNada() {
+        long antes = userRepository.count();
+
+        // El email de nadie, el propio y una arroba suelta
+        for (String nombre : List.of("nadie@example.com", "nuevo@example.com", "@")) {
+            assertThatThrownBy(() -> userService.register(nombre, "nuevo@example.com", CLAVE, NACIMIENTO))
+                    .as(nombre)
+                    .isInstanceOf(BusinessException.class)
+                    .hasMessage(ERROR_ARROBA);
+        }
+
+        assertThat(userRepository.count()).isEqualTo(antes);
+    }
+
+    @Test
+    void registerConUnEmailQueEsElNombreDeOtroNoCreaNada() {
+        cuentaAntigua("antigua@example.com", "contacto@example.com");
+        long antes = userRepository.count();
+
+        assertThatThrownBy(() -> userService.register("nuevo", "antigua@example.com", CLAVE, NACIMIENTO))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("El email ya está registrado");
+
+        assertThat(userRepository.count()).isEqualTo(antes);
+    }
+
+    @Test
+    void elLoginDeUnaCuentaAntiguaConElEmailDeOtroSigueSiendoElSuyo() {
+        cuentaAntigua("ajeno@example.com", "contacto@example.com");
+
+        assertThat(usuarioDelLogin("ajeno@example.com")).isEqualTo("ajeno@example.com");
+        assertThat(usuarioDelLogin("ajeno")).isEqualTo("ajeno");
     }
 
     @Test
@@ -224,6 +276,71 @@ class UserServiceTest {
                 .isInstanceOf(BusinessException.class);
 
         assertPerfilIntacto();
+    }
+
+    @Test
+    void updateProfileConElEmailDeOtroComoNombreNoCambiaNada() {
+        assertThatThrownBy(() -> userService.updateProfile(propietario.getId(), "ajeno@example.com",
+                "nuevo@example.com", LocalDate.of(1999, 5, 20)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage(ERROR_ARROBA);
+
+        assertPerfilIntacto();
+        assertThat(usuarioDelLogin("ajeno@example.com")).isEqualTo("ajeno");
+    }
+
+    @Test
+    void updateProfileConUnEmailQueEsElNombreDeOtroNoCambiaNada() {
+        cuentaAntigua("antigua@example.com", "contacto@example.com");
+
+        assertThatThrownBy(() -> userService.updateProfile(propietario.getId(), "renombrado",
+                "antigua@example.com", LocalDate.of(1999, 5, 20)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("El email ya está en uso");
+
+        assertPerfilIntacto();
+    }
+
+    @Test
+    void updateProfileDeUnaCuentaAntiguaConservaSuNombreConArroba() {
+        Long id = cuentaAntigua("antigua@example.com", "contacto@example.com");
+        LocalDate nueva = LocalDate.of(1999, 5, 20);
+
+        userService.updateProfile(id, "antigua@example.com", "contacto2@example.com", nueva);
+        em.flush();
+        em.clear();
+
+        User enBd = enBd(id);
+        assertThat(enBd.getUsername()).isEqualTo("antigua@example.com");
+        assertThat(enBd.getEmail()).isEqualTo("contacto2@example.com");
+        assertThat(enBd.getBirthDate()).isEqualTo(nueva);
+    }
+
+    @Test
+    void updateProfileDeUnaCuentaAntiguaAdmiteSuNombreComoEmail() {
+        Long conserva = cuentaAntigua("antigua1@example.com", "contacto1@example.com");
+        Long renombra = cuentaAntigua("antigua2@example.com", "contacto2@example.com");
+
+        userService.updateProfile(conserva, "antigua1@example.com", "antigua1@example.com", NACIMIENTO);
+        userService.updateProfile(renombra, "antigua2", "antigua2@example.com", NACIMIENTO);
+        em.flush();
+        em.clear();
+
+        assertThat(enBd(conserva).getUsername()).isEqualTo("antigua1@example.com");
+        assertThat(enBd(conserva).getEmail()).isEqualTo("antigua1@example.com");
+        assertThat(enBd(renombra).getUsername()).isEqualTo("antigua2");
+        assertThat(enBd(renombra).getEmail()).isEqualTo("antigua2@example.com");
+    }
+
+    @Test
+    void updateProfileRequestAdmiteUnNombreConArroba() {
+        // Con un @Pattern en el DTO, las cuentas antiguas no podrían editar su perfil
+        UpdateProfileRequest request =
+                new UpdateProfileRequest("antigua@example.com", "contacto@example.com", NACIMIENTO);
+
+        try (ValidatorFactory factory = Validation.buildDefaultValidatorFactory()) {
+            assertThat(factory.getValidator().validate(request)).isEmpty();
+        }
     }
 
     // -------------------------------------------------------------------------
@@ -387,10 +504,27 @@ class UserServiceTest {
         return userRepository.findById(id).orElseThrow();
     }
 
+    /** Nombre de la cuenta con la que entraría quien escribe ese texto en el login. */
+    private String usuarioDelLogin(String identificador) {
+        return new UserDetailsServiceImpl(userRepository).loadUserByUsername(identificador).getUsername();
+    }
+
+    /** Persiste sin pasar por el servicio una cuenta anterior a SEG-11, con {@code @} en el nombre. */
+    private Long cuentaAntigua(String username, String email) {
+        Long id = em.persist(user(username, email)).getId();
+        em.flush();
+        em.clear();
+        return id;
+    }
+
     private User user(String username) {
+        return user(username, username + "@example.com");
+    }
+
+    private User user(String username, String email) {
         return User.builder()
                 .username(username)
-                .email(username + "@example.com")
+                .email(email)
                 .password(passwordEncoder.encode(CLAVE))
                 .birthDate(NACIMIENTO)
                 .build();
