@@ -357,11 +357,21 @@ public class MainController {
     /**
      * Construye las filas del sidebar de proyectos con el indicador de color,
      * el botón de nombre y el botón de menú contextual (editar/eliminar).
-     * Configura también los efectos de hover y la selección activa.
+     * Configura también los efectos de hover y la selección activa, y conserva
+     * la marca de la fila que la tuviera antes de reconstruir la lista.
      *
      * @param nodes Nodos JSON de cada proyecto, usados al abrir el detalle.
      */
     private void renderSidebar(List<String> names, List<Long> ids, List<JsonNode> nodes) {
+        // No vale selectedProjectId: sigue informado en Ajustes o en la Papelera,
+        // donde ninguna fila está marcada
+        Object markedId = null;
+        for (Node node : projectListContainer.getChildren()) {
+            if (node instanceof HBox row && row.getChildren().get(1) instanceof Button b
+                    && b.getStyleClass().contains("sidebar-project-btn-active")) {
+                markedId = row.getUserData();
+            }
+        }
         projectListContainer.getChildren().clear();
 
         for (int i = 0; i < names.size(); i++) {
@@ -381,7 +391,7 @@ public class MainController {
             Button btn = new Button(name);
             btn.setMaxWidth(Double.MAX_VALUE);
             HBox.setHgrow(btn, Priority.ALWAYS);
-            btn.getStyleClass().add("sidebar-project-btn");
+            btn.getStyleClass().add(pid.equals(markedId) ? "sidebar-project-btn-active" : "sidebar-project-btn");
 
             Button menuBtn = new Button();
             menuBtn.getStyleClass().add("sidebar-project-dots");
