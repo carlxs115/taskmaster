@@ -27,9 +27,11 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -156,6 +158,29 @@ class TaskServiceLifecycleTest {
         assertThat(enBd.getDeletedAt()).isNull();
         verify(activityLogService).log(propietario.getId(), ActionType.TASK_RESTORED, "TASK",
                 enPapelera.getId(), "En papelera");
+    }
+
+    @Test
+    void deletePermanentlyNoBorraUnaTareaActiva() {
+        Task activa = em.persist(task("Activa", null, false));
+        Task hija = em.persist(task("Hija", activa, false));
+        registro(activa);
+        em.flush();
+        em.clear();
+
+        assertThatThrownBy(() -> taskService.deletePermanently(activa.getId(), propietario.getId()))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Tarea no encontrada en la papelera");
+        em.flush();
+        em.clear();
+
+        assertThat(taskRepository.findById(activa.getId()))
+                .hasValueSatisfying(t -> assertThat(t.isDeleted()).isFalse());
+        assertThat(taskRepository.findById(hija.getId()))
+                .hasValueSatisfying(t -> assertThat(t.isDeleted()).isFalse());
+        assertThat(registrosDe(activa.getId())).isEqualTo(1);
+        verify(activityLogService, never()).log(anyLong(), eq(ActionType.TASK_PERMANENTLY_DELETED),
+                anyString(), anyLong(), anyString());
     }
 
     @Test
