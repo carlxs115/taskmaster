@@ -97,6 +97,13 @@ public class CalendarController {
     }
 
     /**
+     * Vuelve a cargar las tareas del mes mostrado.
+     */
+    public void reload() {
+        loadMonth();
+    }
+
+    /**
      * Navega al mes anterior y recarga el calendario.
      */
     @FXML
