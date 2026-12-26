@@ -175,10 +175,12 @@ public class ThemeManager {
             case AURORA_BOREALIS -> "#0d1520";
             case OCEANO          -> "#0a1628";
             case NOCHE           -> "#080808";
-            case VIGILANTE       -> "#0a0a00";
-            case HACKER          -> "#020b02";
+            case VIGILANTE       -> "#080808";
+            case HACKER          -> "#080808";
             case DRAGONSLAYER    -> "#080808";
-            case LUZ             -> "#000000";
+            case LUZ             -> "#080808";
+            case ARTICO          -> "#f0f9ff";
+            case PERLA           -> "#f0f4ff";
             default              -> "#f0f0f5"; // temas claros
         };
     }
