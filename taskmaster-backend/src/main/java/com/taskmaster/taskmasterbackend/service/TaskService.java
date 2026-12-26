@@ -434,9 +434,7 @@ public class TaskService {
      */
     @Transactional
     public Task restoreTask(Long taskId, Long userId) {
-        Task task = taskRepository.findById(taskId)
-                .filter(t -> t.getUser().getId().equals(userId) && t.isDeleted())
-                .orElseThrow(() -> new ResourceNotFoundException("Tarea no encontrada en la papelera"));
+        Task task = findTrashedTask(taskId, userId);
 
         task.setDeleted(false);
         task.setDeletedAt(null);
@@ -473,11 +471,14 @@ public class TaskService {
     }
 
     /**
-     * Elimina definitivamente una tarea de la base de datos y registra el evento.
+     * Elimina definitivamente una tarea de la papelera del usuario, con sus subtareas,
+     * y registra el evento.
+     *
+     * @throws ResourceNotFoundException si la tarea no existe, no es del usuario o no está en la papelera
      */
     @Transactional
     public void deletePermanently(Long taskId, Long userId) {
-        Task task = findOwnedTask(taskId, userId);
+        Task task = findTrashedTask(taskId, userId);
 
         if (task.getProject() != null) {
             projectService.getProjectByIdAndUser(task.getProject().getId(), userId);
@@ -653,6 +654,20 @@ public class TaskService {
     // -------------------------------------------------------------------------
     // Métodos privados
     // -------------------------------------------------------------------------
+
+    /**
+     * Devuelve una tarea de la papelera del usuario.
+     *
+     * <p>Responde igual si la tarea no existe, pertenece a otro usuario o está
+     * activa, para no revelar qué identificadores están en uso.</p>
+     *
+     * @throws ResourceNotFoundException si la tarea no se encuentra en la papelera del usuario
+     */
+    private Task findTrashedTask(Long taskId, Long userId) {
+        return taskRepository.findById(taskId)
+                .filter(t -> t.getUser().getId().equals(userId) && t.isDeleted())
+                .orElseThrow(() -> new ResourceNotFoundException("Tarea no encontrada en la papelera"));
+    }
 
     /**
      * Marca una tarea y todas sus subtareas como eliminadas de forma recursiva.

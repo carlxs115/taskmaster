@@ -16,6 +16,7 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -102,8 +103,14 @@ class TaskServiceOwnershipTest {
 
     @Test
     void deletePermanentlyDeOtroUsuarioNoSeAplica() {
+        // En la papelera, para que solo la pueda rechazar la comprobación del propietario
+        tarea.setDeleted(true);
+        tarea.setDeletedAt(LocalDateTime.now());
+        em.flush();
+
         assertThatThrownBy(() -> taskService.deletePermanently(tarea.getId(), ajeno.getId()))
-                .isInstanceOf(ResourceNotFoundException.class);
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Tarea no encontrada en la papelera");
 
         em.flush();
         assertThat(taskRepository.findById(tarea.getId())).isPresent();
