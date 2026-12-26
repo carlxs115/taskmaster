@@ -79,8 +79,11 @@ public class TaskService {
 
     /**
      * Devuelve las subtareas activas de una tarea padre.
+     *
+     * @throws ResourceNotFoundException si la tarea no existe o no pertenece al usuario
      */
-    public List<Task> getSubTasks(Long parentTaskId) {
+    public List<Task> getSubTasks(Long parentTaskId, Long userId) {
+        findOwnedTask(parentTaskId, userId);
         return taskRepository.findByParentTaskIdAndDeletedFalse(parentTaskId);
     }
 
@@ -519,13 +522,12 @@ public class TaskService {
 
     /**
      * Devuelve las tareas predecesoras de las que depende la tarea indicada.
+     *
+     * @throws ResourceNotFoundException si la tarea no existe o no pertenece al usuario
      */
     @Transactional(readOnly = true)
     public List<Task> getDependencies(Long taskId, Long userId) {
-        Task task = findById(taskId);
-        if (!task.getUser().getId().equals(userId)) {
-            throw new BusinessException("No tienes permisos para ver las dependencias de esta tarea");
-        }
+        Task task = findOwnedTask(taskId, userId);
         return new ArrayList<>(task.getDependencies());
     }
 
@@ -535,7 +537,8 @@ public class TaskService {
      *
      * @param taskId      identificador de la tarea dependiente (la que se bloquea)
      * @param dependsOnId identificador de la tarea predecesora (la que debe completarse)
-     * @throws BusinessException si se crearía un ciclo o la tarea ya depende de sí misma
+     * @throws ResourceNotFoundException si la tarea o la predecesora no existe o no pertenece al usuario
+     * @throws BusinessException         si se crearía un ciclo o la tarea ya depende de sí misma
      */
     @Transactional
     public Task addDependency(Long taskId, Long dependsOnId, Long userId) {
@@ -543,12 +546,8 @@ public class TaskService {
             throw new BusinessException("Una tarea no puede depender de sí misma");
         }
 
-        Task task      = findById(taskId);
-        Task dependsOn = findById(dependsOnId);
-
-        if (!task.getUser().getId().equals(userId) || !dependsOn.getUser().getId().equals(userId)) {
-            throw new BusinessException("No tienes permisos para gestionar estas tareas");
-        }
+        Task task      = findOwnedTask(taskId, userId);
+        Task dependsOn = findOwnedTask(dependsOnId, userId);
 
         if (wouldCreateCycle(taskId, dependsOn)) {
             throw new BusinessException("No se puede añadir esta dependencia porque crearía un ciclo");
@@ -568,15 +567,12 @@ public class TaskService {
      *
      * @param taskId      identificador de la tarea dependiente
      * @param dependsOnId identificador de la tarea predecesora
+     * @throws ResourceNotFoundException si la tarea o la predecesora no existe o no pertenece al usuario
      */
     @Transactional
     public Task removeDependency(Long taskId, Long dependsOnId, Long userId) {
-        Task task      = findById(taskId);
-        Task dependsOn = findById(dependsOnId);
-
-        if (!task.getUser().getId().equals(userId)) {
-            throw new BusinessException("No tienes permisos para gestionar esta tarea");
-        }
+        Task task      = findOwnedTask(taskId, userId);
+        Task dependsOn = findOwnedTask(dependsOnId, userId);
 
         task.getDependencies().remove(dependsOn);
         Task saved = taskRepository.save(task);
@@ -592,16 +588,6 @@ public class TaskService {
     // -------------------------------------------------------------------------
 
     /**
-     * Busca una tarea por su identificador.
-     *
-     * @throws ResourceNotFoundException si no existe ninguna tarea con ese identificador
-     */
-    public Task findById(Long taskId) {
-        return taskRepository.findById(taskId)
-                .orElseThrow(() -> new ResourceNotFoundException("Tarea no encontrada con id: " + taskId));
-    }
-
-    /**
      * Busca una tarea del usuario indicado.
      *
      * <p>Si la tarea existe pero pertenece a otro usuario, responde igual que si
@@ -610,12 +596,10 @@ public class TaskService {
      * @param userId identificador del usuario que debe ser su propietario
      * @throws ResourceNotFoundException si la tarea no existe o no pertenece al usuario
      */
-    private Task findOwnedTask(Long taskId, Long userId) {
-        Task task = findById(taskId);
-        if (!task.getUser().getId().equals(userId)) {
-            throw new ResourceNotFoundException("Tarea no encontrada con id: " + taskId);
-        }
-        return task;
+    public Task findOwnedTask(Long taskId, Long userId) {
+        return taskRepository.findById(taskId)
+                .filter(task -> task.getUser().getId().equals(userId))
+                .orElseThrow(() -> new ResourceNotFoundException("Tarea no encontrada con id: " + taskId));
     }
 
     /**
@@ -630,8 +614,11 @@ public class TaskService {
     /**
      * Devuelve todas las subtareas de una tarea, incluidas las eliminadas.
      * Se usa para cargar el detalle completo de una tarea con su historial.
+     *
+     * @throws ResourceNotFoundException si la tarea no existe o no pertenece al usuario
      */
-    public List<Task> getAllSubTasks(Long parentTaskId) {
+    public List<Task> getAllSubTasks(Long parentTaskId, Long userId) {
+        findOwnedTask(parentTaskId, userId);
         return taskRepository.findByParentTaskId(parentTaskId);
     }
 

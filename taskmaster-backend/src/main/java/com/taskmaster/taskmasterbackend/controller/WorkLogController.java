@@ -39,7 +39,7 @@ public class WorkLogController {
      * Crea un nuevo registro de trabajo asociado a una tarea.
      *
      * @param dto         datos del registro validados con {@code @Valid}
-     * @return 201 Created con el registro creado
+     * @return 201 Created con el registro creado; 404 si la tarea no existe o no es del usuario
      */
     @PostMapping("/task/{taskId}")
     public ResponseEntity<WorkLogDTO> create(
@@ -57,7 +57,7 @@ public class WorkLogController {
      * Valida que el registro pertenece al usuario autenticado.
      *
      * @param dto         nuevos datos del registro validados con {@code @Valid}
-     * @return 200 OK con el registro actualizado
+     * @return 200 OK con el registro actualizado; 404 si no existe o no es del usuario
      */
     @PutMapping("/{id}")
     public ResponseEntity<WorkLogDTO> update(
@@ -73,7 +73,7 @@ public class WorkLogController {
      * Elimina un registro de trabajo.
      * Valida que el registro pertenece al usuario autenticado.
      *
-     * @return 204 No Content
+     * @return 204 No Content; 404 si no existe o no es del usuario
      */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(

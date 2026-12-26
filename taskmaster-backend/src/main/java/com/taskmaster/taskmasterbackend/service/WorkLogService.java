@@ -1,7 +1,6 @@
 package com.taskmaster.taskmasterbackend.service;
 
 import com.taskmaster.taskmasterbackend.dto.WorkLogDTO;
-import com.taskmaster.taskmasterbackend.exception.BusinessException;
 import com.taskmaster.taskmasterbackend.exception.ResourceNotFoundException;
 import com.taskmaster.taskmasterbackend.model.Task;
 import com.taskmaster.taskmasterbackend.model.WorkLog;
@@ -38,18 +37,11 @@ public class WorkLogService {
      * Crea un nuevo registro de trabajo asociado a una tarea.
      * Valida que la tarea pertenece al usuario autenticado.
      *
-     * @throws ResourceNotFoundException si no existe ninguna tarea con ese identificador
-     * @throws BusinessException         si la tarea no pertenece al usuario autenticado
+     * @throws ResourceNotFoundException si la tarea no existe o no pertenece al usuario
      */
     @Transactional
     public WorkLogDTO create(Long taskId, WorkLogDTO dto, Long userId) {
-        Task task = taskRepository.findById(taskId)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Tarea no encontrada con id: " + taskId));
-
-        if (!task.getUser().getId().equals(userId)) {
-            throw new BusinessException("No tienes permiso para registrar trabajo en esta tarea");
-        }
+        Task task = findOwnedTask(taskId, userId);
 
         WorkLog workLog = WorkLog.builder()
                 .date(dto.date())
@@ -66,18 +58,11 @@ public class WorkLogService {
      * Actualiza un registro de trabajo existente.
      * Valida que el registro pertenece al usuario autenticado.
      *
-     * @throws ResourceNotFoundException si no existe ningún registro con ese identificador
-     * @throws BusinessException         si el registro no pertenece al usuario autenticado
+     * @throws ResourceNotFoundException si el registro no existe o no pertenece al usuario
      */
     @Transactional
     public WorkLogDTO update(Long id, WorkLogDTO dto, Long userId) {
-        WorkLog workLog = workLogRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Registro de trabajo no encontrado con id: " + id));
-
-        if (!workLog.getTask().getUser().getId().equals(userId)) {
-            throw new BusinessException("No tienes permiso para modificar este registro");
-        }
+        WorkLog workLog = findOwnedWorkLog(id, userId);
 
         workLog.setDate(dto.date());
         workLog.setActivityType(dto.activityType());
@@ -91,19 +76,11 @@ public class WorkLogService {
      * Elimina un registro de trabajo por su identificador.
      * Valida que el registro pertenece al usuario autenticado.
      *
-     * @throws ResourceNotFoundException si no existe ningún registro con ese identificador
-     * @throws BusinessException         si el registro no pertenece al usuario autenticado
+     * @throws ResourceNotFoundException si el registro no existe o no pertenece al usuario
      */
     @Transactional
     public void delete(Long id, Long userId) {
-        WorkLog workLog = workLogRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Registro de trabajo no encontrado con id: " + id));
-
-        if (!workLog.getTask().getUser().getId().equals(userId)) {
-            throw new BusinessException("No tienes permiso para eliminar este registro");
-        }
-
+        findOwnedWorkLog(id, userId);
         workLogRepository.deleteById(id);
     }
 
@@ -153,6 +130,21 @@ public class WorkLogService {
         return taskRepository.findById(taskId)
                 .filter(task -> task.getUser().getId().equals(userId))
                 .orElseThrow(() -> new ResourceNotFoundException("Tarea no encontrada con id: " + taskId));
+    }
+
+    /**
+     * Busca un registro de trabajo y comprueba que su tarea pertenece al usuario.
+     *
+     * <p>Si el registro es de otro usuario se responde igual que si no existiera, para
+     * no revelar qué identificadores están en uso (SEG-12).</p>
+     *
+     * @throws ResourceNotFoundException si el registro no existe o no pertenece al usuario
+     */
+    private WorkLog findOwnedWorkLog(Long id, Long userId) {
+        return workLogRepository.findById(id)
+                .filter(workLog -> workLog.getTask().getUser().getId().equals(userId))
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Registro de trabajo no encontrado con id: " + id));
     }
 
     /**

@@ -1,6 +1,7 @@
 package com.taskmaster.taskmasterbackend.service;
 
 import com.taskmaster.taskmasterbackend.exception.BusinessException;
+import com.taskmaster.taskmasterbackend.exception.ResourceNotFoundException;
 import com.taskmaster.taskmasterbackend.model.Task;
 import com.taskmaster.taskmasterbackend.model.User;
 import com.taskmaster.taskmasterbackend.model.enums.ActionType;
@@ -22,11 +23,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 /**
  * Tests de las dependencias entre tareas de {@link TaskService} (CAL-1, regla de FUN-5):
  * alta y baja de dependencias, prevención de ciclos y bloqueo al pasar a
  * {@code IN_PROGRESS} por las dos vías (edición y {@code PATCH /status}).
+ *
+ * <p>Regresión de SEG-12: con una tarea o una predecesora de otro usuario se responde
+ * igual que si no existiera, y no se registra nada en el historial.</p>
  *
  * <p>Usa el {@link TaskRepository} real contra la SQLite temporal que inyecta
  * {@code validar.sh}; el resto de dependencias del servicio son mocks.</p>
@@ -111,9 +116,11 @@ class TaskServiceDependenciesTest {
         em.flush();
 
         assertThatThrownBy(() -> taskService.addDependency(a.getId(), deOtro.getId(), propietario.getId()))
-                .isInstanceOf(BusinessException.class);
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Tarea no encontrada con id: " + deOtro.getId());
         assertThatThrownBy(() -> taskService.addDependency(a.getId(), b.getId(), ajeno.getId()))
-                .isInstanceOf(BusinessException.class);
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Tarea no encontrada con id: " + a.getId());
         assertThat(dependenciasDe(a)).isEmpty();
     }
 
@@ -179,6 +186,28 @@ class TaskServiceDependenciesTest {
     }
 
     @Test
+    void removeDependencyDeUnaTareaAjenaNoSeAplica() {
+        taskService.addDependency(a.getId(), b.getId(), propietario.getId());
+        em.flush();
+
+        assertThatThrownBy(() -> taskService.removeDependency(a.getId(), b.getId(), ajeno.getId()))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Tarea no encontrada con id: " + a.getId());
+        assertThat(dependenciasDe(a)).containsExactly("B");
+    }
+
+    @Test
+    void removeDependencyConUnaPredecesoraAjenaNoRegistraSuTitulo() {
+        Task deOtro = em.persist(task("De otro", ajeno, TaskStatus.TODO));
+        em.flush();
+
+        assertThatThrownBy(() -> taskService.removeDependency(a.getId(), deOtro.getId(), propietario.getId()))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Tarea no encontrada con id: " + deOtro.getId());
+        verifyNoInteractions(activityLogService);
+    }
+
+    @Test
     void getDependenciesSoloParaElPropietario() {
         taskService.addDependency(a.getId(), b.getId(), propietario.getId());
         em.flush();
@@ -186,7 +215,8 @@ class TaskServiceDependenciesTest {
         assertThat(taskService.getDependencies(a.getId(), propietario.getId()))
                 .extracting(Task::getTitle).containsExactly("B");
         assertThatThrownBy(() -> taskService.getDependencies(a.getId(), ajeno.getId()))
-                .isInstanceOf(BusinessException.class);
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Tarea no encontrada con id: " + a.getId());
     }
 
     private void editar(Task task, TaskStatus status) {
