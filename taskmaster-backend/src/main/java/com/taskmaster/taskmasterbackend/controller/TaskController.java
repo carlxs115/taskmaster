@@ -101,7 +101,7 @@ public class TaskController {
      * GET /api/tasks/{id}
      * Devuelve una tarea concreta validando que pertenece al usuario autenticado.
      *
-     * @return 200 OK con la tarea encontrada
+     * @return 200 OK con la tarea encontrada; 404 si no existe o no es del usuario
      */
     @GetMapping("/{id}")
     public ResponseEntity<TaskResponse> getTaskById(
@@ -109,15 +109,7 @@ public class TaskController {
             @AuthenticationPrincipal UserDetails userDetails) {
 
         Long userId = securityUtils.getUserId(userDetails);
-        Task task = taskService.findById(id);
-
-        // SEGURIDAD: verificamos que la tarea pertenece al usuario autenticado
-        // para evitar que un usuario consulte tareas de otro conociendo su id
-        if (!task.getUser().getId().equals(userId)) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-        }
-
-        return ResponseEntity.ok(toResponse(task));
+        return ResponseEntity.ok(toResponse(taskService.findOwnedTask(id, userId)));
     }
 
     /**
@@ -142,21 +134,14 @@ public class TaskController {
      * Valida que la tarea padre pertenece al usuario autenticado.
      *
      * @param id          identificador de la tarea padre
-     * @return 200 OK con la lista de subtareas activas
+     * @return 200 OK con la lista de subtareas activas; 404 si no existe o no es del usuario
      */
     @GetMapping("/{id}/subtasks")
     public ResponseEntity<List<TaskResponse>> getSubTasks(
             @PathVariable Long id,
             @AuthenticationPrincipal UserDetails userDetails) {
         Long userId = securityUtils.getUserId(userDetails);
-        Task parentTask = taskService.findById(id);
-
-        // SEGURIDAD: verificamos que la tarea padre pertenece al usuario autenticado
-        if (!parentTask.getUser().getId().equals(userId)) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-        }
-
-        return ResponseEntity.ok(toResponseList(taskService.getSubTasks(id)));
+        return ResponseEntity.ok(toResponseList(taskService.getSubTasks(id, userId)));
     }
 
     /**
@@ -275,7 +260,7 @@ public class TaskController {
      * Valida que la tarea padre pertenece al usuario autenticado.
      *
      * @param id          identificador de la tarea padre
-     * @return 200 OK con la lista de todas las subtareas
+     * @return 200 OK con la lista de todas las subtareas; 404 si no existe o no es del usuario
      */
     @GetMapping("/{id}/subtasks/all")
     public ResponseEntity<List<TaskResponse>> getAllSubTasks(
@@ -283,14 +268,7 @@ public class TaskController {
             @AuthenticationPrincipal UserDetails userDetails) {
 
         Long userId = securityUtils.getUserId(userDetails);
-        Task parentTask = taskService.findById(id);
-
-        // SEGURIDAD: verificamos que la tarea padre pertenece al usuario autenticado
-        if (!parentTask.getUser().getId().equals(userId)) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-        }
-
-        return ResponseEntity.ok(toResponseList(taskService.getAllSubTasks(id)));
+        return ResponseEntity.ok(toResponseList(taskService.getAllSubTasks(id, userId)));
     }
 
     /**
