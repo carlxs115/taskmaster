@@ -129,6 +129,11 @@ public class MainController {
     private String selectedCategory;
     private boolean viewingAllTasks = false;
 
+    // Contenido actual del área principal, el que queda a la vista al cerrar un detalle (por defecto, Inicio)
+    private Long    mainViewProjectId;
+    private String  mainViewCategory;
+    private boolean mainViewAllTasks;
+
     /** Referencia al controlador de papelera para poder refrescarlo tras operaciones. */
     private TrashController trashController;
 
@@ -440,6 +445,7 @@ public class MainController {
      * Obtiene los datos de la vista home desde el backend y los renderiza.
      */
     private void loadHome() {
+        rememberMainView(null, null, false);
         Thread t = new Thread(() -> {
             try {
                 HttpResponse<String> response = AppContext.getInstance()
@@ -1290,6 +1296,7 @@ public class MainController {
      */
     @FXML
     private void handleGoHome() {
+        navigationStack.clear();
         selectedProjectId = null;
         selectedCategory  = null;
         viewingAllTasks = false;
@@ -1307,6 +1314,8 @@ public class MainController {
      */
     @FXML
     private void handleAllTasks() {
+        navigationStack.clear();
+        rememberMainView(null, null, true);
         activeProjectDetailController = null;
         removeOverlayPanels();
         showMainArea();
@@ -1355,6 +1364,7 @@ public class MainController {
      * @param btn Botón del sidebar a marcar como activo.
      */
     private void handleCategoryNav(String category, String langKey, Button btn) {
+        navigationStack.clear();
         activeProjectDetailController = null;
         viewingAllTasks = false;
         removeOverlayPanels();
@@ -1389,7 +1399,15 @@ public class MainController {
             calendarView.setUserData("settings");
 
             CalendarController controller = loader.getController();
-            controller.setOnOpenTask(this::openTaskDetail);
+            controller.setOnOpenTask(task -> {
+                // Al cerrar la tarea se vuelve a este calendario, en el mismo mes y con los datos al día
+                navigationStack.clear();
+                navigationStack.push(() -> {
+                    controller.reload();
+                    swapMainAreaWith(calendarView);
+                });
+                openTaskDetail(task);
+            });
 
             setSidebarActive(btnCalendar);
             swapMainAreaWith(calendarView);
@@ -1407,6 +1425,7 @@ public class MainController {
      * @param title Título a mostrar en la cabecera del área principal.
      */
     private void loadTasksByCategory(String category, String title) {
+        rememberMainView(null, category, false);
         removeOverlayPanels();
         showMainArea();
         selectedProjectId = null;
@@ -1438,6 +1457,7 @@ public class MainController {
      * renderiza en el área principal con los filtros visibles.
      */
     private void loadTasksForProject(Long projectId) {
+        rememberMainView(projectId, null, false);
         removeOverlayPanels();
         showMainArea();
         showFilters();
@@ -2231,11 +2251,42 @@ public class MainController {
 
     /**
      * Navega hacia atrás en la pila de navegación.
-     * Si hay una vista anterior registrada la restaura; si no, elimina los overlays y muestra el área principal.
+     * Si hay una vista anterior registrada la restaura; si no, elimina los overlays, muestra el área principal
+     * y recupera su selección en el sidebar.
      */
     private void navigateBack() {
-        if (!navigationStack.isEmpty()) navigationStack.pop().run();
-        else removeOverlayPanels();
+        if (!navigationStack.isEmpty()) {
+            navigationStack.pop().run();
+        } else {
+            removeOverlayPanels();
+            restoreMainViewSelection();
+        }
+    }
+
+    /** Anota qué muestra el área principal para recuperarlo al cerrar un detalle. */
+    private void rememberMainView(Long projectId, String category, boolean allTasks) {
+        mainViewProjectId = projectId;
+        mainViewCategory  = category;
+        mainViewAllTasks  = allTasks;
+    }
+
+    /** Devuelve la selección y la marca del sidebar a lo que muestra el área principal. */
+    private void restoreMainViewSelection() {
+        selectedProjectId = mainViewProjectId;
+        selectedCategory  = mainViewCategory;
+        viewingAllTasks   = mainViewAllTasks;
+
+        if (selectedProjectId != null) {
+            setSidebarProjectActive(selectedProjectId);
+        } else if (selectedCategory != null) {
+            setSidebarActive(switch (selectedCategory) {
+                case "PERSONAL" -> btnPersonal;
+                case "ESTUDIOS" -> btnEstudios;
+                default -> btnTrabajo;
+            });
+        } else {
+            setSidebarActive(viewingAllTasks ? btnAllTasks : btnHome);
+        }
     }
 
     // -------------------------------------------------------------------------
