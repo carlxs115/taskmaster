@@ -27,6 +27,7 @@ import java.util.Map;
  */
 public class AddWorkLogController {
 
+    @FXML private Label titleLabel;
     @FXML private SmartDatePicker datePicker;
     @FXML private TextField hoursField;
     @FXML private ComboBox<String> activityTypeCombo;
@@ -96,6 +97,7 @@ public class AddWorkLogController {
      */
     public void initData(Long logId, JsonNode log) {
         this.editingLogId = logId;
+        titleLabel.setText(lm.get("task.detail.worklog.edit"));
         datePicker.setValue(LocalDate.parse(log.path("date").asText().substring(0, 10)));
         hoursField.setText(log.path("hours").asText());
         noteField.setText(log.path("note").isNull() ? "" : log.path("note").asText());
