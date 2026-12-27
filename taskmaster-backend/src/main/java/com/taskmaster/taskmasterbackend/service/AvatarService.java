@@ -91,7 +91,7 @@ public class AvatarService {
 
         // El anterior se borra cuando la transacción haya hecho commit
         if (previousAvatar != null) {
-            borrarTrasCommit(previousAvatar);
+            deleteAfterCommit(previousAvatar);
         }
 
         log.info("Avatar actualizado para usuario id {}: {}", userId, newFilename);
@@ -141,7 +141,7 @@ public class AvatarService {
         user.setAvatarPath(null);
         userRepository.save(user);
 
-        borrarTrasCommit(filename);
+        deleteAfterCommit(filename);
         log.info("Avatar eliminado para usuario id {}", userId);
     }
 
@@ -159,21 +159,21 @@ public class AvatarService {
      *
      * @param filename nombre del fichero a borrar
      */
-    private void borrarTrasCommit(String filename) {
+    private void deleteAfterCommit(String filename) {
         if (!TransactionSynchronizationManager.isSynchronizationActive()) {
-            borrarSinPropagar(filename);
+            deleteQuietly(filename);
             return;
         }
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                borrarSinPropagar(filename);
+                deleteQuietly(filename);
             }
         });
     }
 
     /** Borra el fichero y solo registra el fallo: el cambio en BD ya no se puede deshacer. */
-    private void borrarSinPropagar(String filename) {
+    private void deleteQuietly(String filename) {
         try {
             storageService.delete(filename);
         } catch (RuntimeException e) {
