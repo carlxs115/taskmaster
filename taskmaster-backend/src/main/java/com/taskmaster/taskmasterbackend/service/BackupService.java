@@ -241,13 +241,16 @@ public class BackupService {
      * <p>Si la copia no es válida no queda ningún fichero: se borran el zip subido y
      * el directorio de extracción.</p>
      *
+     * <p>Los avatares cuyo contenido no empieza como un PNG o un JPEG se omiten y el
+     * resto de la copia se recupera.</p>
+     *
      * <p>Los rechazos que no dependen del fichero (contraseña, cuentas) leen y descartan
      * antes el cuerpo, hasta el tamaño máximo: si no, Tomcat solo descarta una parte, corta
      * la conexión y el cliente ve un error de conexión en lugar del 400.</p>
      *
      * @param password contraseña actual, como confirmación
      * @param body     contenido del zip
-     * @return usuarios que contiene la copia
+     * @return usuarios que contiene la copia y cuántos avatares se han omitido
      * @throws BusinessException       si la contraseña no es correcta, hay varias cuentas
      *                                 o el fichero no es una copia válida
      * @throws ResponseStatusException 413 si el zip supera el tamaño máximo
@@ -269,6 +272,7 @@ public class BackupService {
                 copyLimited(body, upload, maxUploadBytes, () ->
                         new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, TOO_LARGE_MESSAGE), null);
                 extract(upload, staging);
+                int skippedAvatars = discardInvalidAvatars(staging.resolve(BackupPaths.BACKUP_AVATARS_DIR));
                 checkManifest(staging.resolve(MANIFEST_ENTRY));
                 List<String> usernames = validateDatabase(staging.resolve(BackupPaths.BACKUP_DATABASE_ENTRY));
 
@@ -279,8 +283,11 @@ public class BackupService {
                 // El aviso de una restauración fallida anterior ya no aplica
                 deleteQuietly(paths.failedNotice());
 
+                if (skippedAvatars > 0) {
+                    log.warn("Avatares de la copia omitidos por no ser PNG ni JPEG: {}", skippedAvatars);
+                }
                 log.info("Restauración preparada para usuario id: {}; se aplicará al reiniciar", userId);
-                return new RestoreStagedResponse(usernames);
+                return new RestoreStagedResponse(usernames, skippedAvatars);
             } catch (IOException e) {
                 throw new UncheckedIOException("No se pudo preparar la restauración", e);
             } finally {
@@ -558,6 +565,36 @@ public class BackupService {
         }
         String prefix = BackupPaths.BACKUP_AVATARS_DIR + "/";
         return name.startsWith(prefix) && AVATAR_NAME.matcher(name.substring(prefix.length())).matches();
+    }
+
+    /**
+     * Borra de los avatares extraídos los que no empiezan como un PNG o un JPEG.
+     *
+     * @param avatarsDir directorio de avatares extraído; puede no existir
+     * @return número de ficheros borrados
+     * @throws IOException si falla la lectura o el borrado
+     */
+    private static int discardInvalidAvatars(Path avatarsDir) throws IOException {
+        if (!Files.isDirectory(avatarsDir)) {
+            return 0;
+        }
+        int discarded = 0;
+        try (DirectoryStream<Path> avatars = Files.newDirectoryStream(avatarsDir)) {
+            for (Path avatar : avatars) {
+                byte[] start;
+                // Se cierra antes de borrar: Windows no permite borrar un fichero abierto
+                try (InputStream in = Files.newInputStream(avatar)) {
+                    start = in.readNBytes(AvatarService.SIGNATURE_BYTES);
+                }
+                // La extensión no tiene que coincidir con la firma: puede haber fotos legítimas
+                // guardadas antes de que la subida dedujera la extensión del contenido
+                if (AvatarService.extensionFromSignature(start) == null) {
+                    Files.delete(avatar);
+                    discarded++;
+                }
+            }
+        }
+        return discarded;
     }
 
     /**
