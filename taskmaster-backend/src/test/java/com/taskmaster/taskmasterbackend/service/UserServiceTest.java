@@ -60,6 +60,7 @@ class UserServiceTest {
     private static final String CLAVE = "clave-actual";
     private static final LocalDate NACIMIENTO = LocalDate.of(2000, 1, 1);
     private static final String ERROR_ARROBA = "El nombre de usuario no puede contener @";
+    private static final String ERROR_DOS_PUNTOS = "El nombre de usuario no puede contener :";
 
     @Autowired
     private TestEntityManager em;
@@ -164,6 +165,20 @@ class UserServiceTest {
                     .as(nombre)
                     .isInstanceOf(BusinessException.class)
                     .hasMessage(ERROR_ARROBA);
+        }
+
+        assertThat(userRepository.count()).isEqualTo(antes);
+    }
+
+    @Test
+    void registerConDosPuntosEnElNombreNoCreaNada() {
+        long antes = userRepository.count();
+
+        for (String nombre : List.of("a:b", ":inicio", "fin:", ":")) {
+            assertThatThrownBy(() -> userService.register(nombre, "nuevo@example.com", CLAVE, NACIMIENTO))
+                    .as(nombre)
+                    .isInstanceOf(BusinessException.class)
+                    .hasMessage(ERROR_DOS_PUNTOS);
         }
 
         assertThat(userRepository.count()).isEqualTo(antes);
@@ -299,6 +314,31 @@ class UserServiceTest {
                 .hasMessage("El email ya está en uso");
 
         assertPerfilIntacto();
+    }
+
+    @Test
+    void updateProfileConDosPuntosEnElNombreNuevoNoCambiaNada() {
+        assertThatThrownBy(() -> userService.updateProfile(propietario.getId(), "propie:tario",
+                "nuevo@example.com", LocalDate.of(1999, 5, 20)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage(ERROR_DOS_PUNTOS);
+
+        assertPerfilIntacto();
+    }
+
+    @Test
+    void updateProfileDeUnaCuentaAntiguaConservaSuNombreConDosPuntos() {
+        Long id = cuentaAntigua("antigua:cuenta", "contacto@example.com");
+        LocalDate nueva = LocalDate.of(1999, 5, 20);
+
+        userService.updateProfile(id, "antigua:cuenta", "contacto2@example.com", nueva);
+        em.flush();
+        em.clear();
+
+        User enBd = enBd(id);
+        assertThat(enBd.getUsername()).isEqualTo("antigua:cuenta");
+        assertThat(enBd.getEmail()).isEqualTo("contacto2@example.com");
+        assertThat(enBd.getBirthDate()).isEqualTo(nueva);
     }
 
     @Test
@@ -509,7 +549,10 @@ class UserServiceTest {
         return new UserDetailsServiceImpl(userRepository).loadUserByUsername(identificador).getUsername();
     }
 
-    /** Persiste sin pasar por el servicio una cuenta anterior a SEG-11, con {@code @} en el nombre. */
+    /**
+     * Persiste sin pasar por el servicio una cuenta anterior a las reglas del nombre, con
+     * {@code @} (SEG-11) o {@code :} (BUG-28).
+     */
     private Long cuentaAntigua(String username, String email) {
         Long id = em.persist(user(username, email)).getId();
         em.flush();

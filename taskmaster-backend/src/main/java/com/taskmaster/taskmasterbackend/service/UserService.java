@@ -57,7 +57,7 @@ public class UserService {
      *
      * <p>Pasos que realiza:</p>
      * <ol>
-     *   <li>Valida que el username no contenga {@code @}</li>
+     *   <li>Valida que el username no contenga {@code @} ni {@code :}</li>
      *   <li>Valida que el username y email no estén ya en uso, y que el email no sea
      *       el username de otra cuenta</li>
      *   <li>Cifra la contraseña con BCrypt</li>
@@ -66,9 +66,9 @@ public class UserService {
      * </ol>
      *
      * @param password  contraseña en texto plano (se cifrará antes de persistir)
-     * @throws BusinessException si el username contiene {@code @}, si el username o el
-     *                           email ya están en uso, si el email es el username de otra
-     *                           cuenta o si la contraseña supera los 72 bytes
+     * @throws BusinessException si el username contiene {@code @} o {@code :}, si el
+     *                           username o el email ya están en uso, si el email es el
+     *                           username de otra cuenta o si la contraseña supera los 72 bytes
      */
     @Transactional
     public User register(String username, String email, String password, LocalDate birthDate) {
@@ -130,15 +130,16 @@ public class UserService {
 
     /**
      * Actualiza el perfil del usuario (username, email y fecha de nacimiento).
-     * Valida que el nuevo username no contenga {@code @}, que el nuevo username y email no
-     * estén en uso por otro usuario distinto y que el nuevo email no sea el username de otro.
+     * Valida que el nuevo username no contenga {@code @} ni {@code :}, que el nuevo username
+     * y email no estén en uso por otro usuario distinto y que el nuevo email no sea el
+     * username de otro.
      *
-     * <p>Solo se validan los valores que cambian: una cuenta anterior a esta regla puede
-     * conservar un username con {@code @}.</p>
+     * <p>Solo se validan los valores que cambian: una cuenta anterior a estas reglas puede
+     * conservar un username con {@code @} o {@code :}.</p>
      *
-     * @throws BusinessException si el nuevo username contiene {@code @}, si el username o el
-     *                           email ya están en uso por otro usuario o si el email es el
-     *                           username de otro usuario
+     * @throws BusinessException si el nuevo username contiene {@code @} o {@code :}, si el
+     *                           username o el email ya están en uso por otro usuario o si el
+     *                           email es el username de otro usuario
      */
     @Transactional
     public User updateProfile(Long userId, String username, String email, LocalDate birthDate) {
@@ -173,16 +174,22 @@ public class UserService {
 
     /**
      * Comprueba que un username nuevo no contiene {@code @}, para que nunca pueda ser igual
-     * a un email.
+     * a un email, ni {@code :}.
      *
      * <p>El login acepta username o email y busca antes por username: una cuenta llamada como
      * el email de otra impediría a esta entrar con su email.</p>
      *
-     * @throws BusinessException si el username contiene {@code @}
+     * <p>HTTP Basic separa usuario y contraseña por el primer {@code :}: una cuenta con ese
+     * carácter en el nombre no podría autenticarse en el resto de peticiones.</p>
+     *
+     * @throws BusinessException si el username contiene {@code @} o {@code :}
      */
     private static void validateNewUsername(String username) {
         if (username.contains("@")) {
             throw new BusinessException("El nombre de usuario no puede contener @");
+        }
+        if (username.contains(":")) {
+            throw new BusinessException("El nombre de usuario no puede contener :");
         }
     }
 

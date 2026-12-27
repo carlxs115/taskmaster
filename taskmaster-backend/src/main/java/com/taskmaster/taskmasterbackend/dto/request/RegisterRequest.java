@@ -23,7 +23,7 @@ public class RegisterRequest {
     /**
      * Nombre de usuario elegido.
      * Debe ser único en el sistema (validado en {@code UserService.register}).
-     * No puede contener {@code @}: lo valida {@code UserService} y no una anotación,
+     * No puede contener {@code @} ni {@code :}: lo valida {@code UserService} y no una anotación,
      * para que las cuentas antiguas puedan conservar su nombre.
      */
     @NotBlank(message = "El nombre de usuario es obligatorio")
