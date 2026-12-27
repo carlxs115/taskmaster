@@ -251,6 +251,18 @@ class WorkLogServiceTest {
     }
 
     @Test
+    void getTotalHoursNoSumaLasSubtareasDeOtroUsuario() {
+        Task ajena = em.persist(task("Ajena", em.find(Task.class, padre.getId()),
+                em.find(User.class, ajeno.getId())));
+        em.persist(registro(ajena, "3", "nota ajena"));
+        em.flush();
+        em.clear();
+
+        assertThat(workLogService.getTotalHours(padre.getId(), propietario.getId()))
+                .isEqualByComparingTo("4");
+    }
+
+    @Test
     void getTotalHoursSinRegistrosEsCero() {
         Task vacia = em.persist(task("Vacía", null, propietario));
         em.flush();

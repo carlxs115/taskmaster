@@ -107,11 +107,11 @@ public class WorkLogService {
      */
     @Transactional(readOnly = true)
     public BigDecimal getTotalHours(Long taskId, Long userId) {
-        // Las subtareas siempre son del mismo usuario que su tarea padre, así que
-        // basta con comprobar el propietario de la tarea raíz
+        // Desde SEG-6 las subtareas nuevas son del dueño de su tarea padre, pero puede haber
+        // datos anteriores, así que además de la raíz el recorrido filtra por dueño
         Task task = findOwnedTask(taskId, userId);
 
-        return calculateTotalHours(task);
+        return calculateTotalHours(task, userId);
     }
 
     // -------------------------------------------------------------------------
@@ -148,15 +148,18 @@ public class WorkLogService {
     }
 
     /**
-     * Suma las horas registradas en una tarea y todas sus subtareas recursivamente.
+     * Suma las horas registradas en una tarea y en sus subtareas del mismo usuario,
+     * recursivamente. Una subtarea de otro dueño se salta junto con toda su rama.
      */
-    private BigDecimal calculateTotalHours(Task task) {
+    private BigDecimal calculateTotalHours(Task task, Long userId) {
         BigDecimal total = workLogRepository.sumHoursByTaskId(task.getId());
         if (total == null) total = BigDecimal.ZERO;
 
         if (task.getSubTasks() != null) {
             for (Task subTask : task.getSubTasks()) {
-                total = total.add(calculateTotalHours(subTask));
+                if (subTask.getUser().getId().equals(userId)) {
+                    total = total.add(calculateTotalHours(subTask, userId));
+                }
             }
         }
         return total;

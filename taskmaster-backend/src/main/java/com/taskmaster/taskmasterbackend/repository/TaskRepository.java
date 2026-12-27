@@ -151,14 +151,17 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
     List<Task> findByParentTaskId(Long parentTaskId);
 
     /**
-     * Comprueba si una tarea padre tiene subtareas activas con un estado distinto a los indicados.
+     * Comprueba si una tarea padre tiene subtareas activas de un usuario con un estado
+     * distinto a los indicados.
      * Se usa en {@code TaskService.updateTask} y {@code TaskService.changeStatus}
      * (vía {@code hasPendingSubtasks}) para validar que todas las subtareas
      * estén completadas o canceladas antes de marcar la tarea padre como {@code DONE}.
      *
+     * @param userId       dueño de las subtareas que cuentan
      * @param statuses     lista de estados a excluir (normalmente {@code DONE} y {@code CANCELLED})
      */
-    boolean existsByParentTaskIdAndStatusNotInAndDeletedFalse(Long parentTaskId, List<TaskStatus> statuses);
+    boolean existsByParentTaskIdAndUserIdAndStatusNotInAndDeletedFalse(Long parentTaskId, Long userId,
+                                                                       List<TaskStatus> statuses);
 
     // -------------------------------------------------------------------------
     // Papelera
