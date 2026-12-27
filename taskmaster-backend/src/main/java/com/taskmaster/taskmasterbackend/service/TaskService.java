@@ -564,6 +564,7 @@ public class TaskService {
 
     /**
      * Elimina una relación de dependencia entre dos tareas.
+     * Si la relación no existe, devuelve la tarea sin modificarla ni registrar una baja.
      *
      * @param taskId      identificador de la tarea dependiente
      * @param dependsOnId identificador de la tarea predecesora
@@ -577,7 +578,9 @@ public class TaskService {
             throw new BusinessException("No tienes permisos para gestionar esta tarea");
         }
 
-        task.getDependencies().remove(dependsOn);
+        if (!task.getDependencies().remove(dependsOn)) {
+            return task;
+        }
         Task saved = taskRepository.save(task);
 
         activityLogService.log(userId, ActionType.DEPENDENCY_REMOVED, "TASK",

@@ -21,6 +21,7 @@ import java.time.LocalDate;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 /**
@@ -171,6 +172,33 @@ class TaskServiceDependenciesTest {
         taskService.addDependency(a.getId(), b.getId(), propietario.getId());
         em.flush();
 
+        taskService.removeDependency(a.getId(), b.getId(), propietario.getId());
+
+        assertThat(dependenciasDe(a)).isEmpty();
+        verify(activityLogService).log(propietario.getId(), ActionType.DEPENDENCY_REMOVED, "TASK",
+                a.getId(), "A", "B", "");
+    }
+
+    @Test
+    void removeDependencyInexistenteNoRegistraUnaBaja() {
+        taskService.addDependency(a.getId(), b.getId(), propietario.getId());
+        em.flush();
+
+        taskService.removeDependency(a.getId(), c.getId(), propietario.getId());
+
+        assertThat(dependenciasDe(a)).containsExactly("B");
+        verify(activityLogService, never()).log(propietario.getId(), ActionType.DEPENDENCY_REMOVED, "TASK",
+                a.getId(), "A", "C", "");
+    }
+
+    @Test
+    void removeDependencyRepetidaRegistraUnaSolaBaja() {
+        taskService.addDependency(a.getId(), b.getId(), propietario.getId());
+        em.flush();
+
+        taskService.removeDependency(a.getId(), b.getId(), propietario.getId());
+        em.flush();
+        em.clear();
         taskService.removeDependency(a.getId(), b.getId(), propietario.getId());
 
         assertThat(dependenciasDe(a)).isEmpty();

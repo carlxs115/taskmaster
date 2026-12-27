@@ -524,6 +524,7 @@ public class TaskController {
     /**
      * DELETE /api/tasks/{id}/dependencies/{dependsOnId}
      * Elimina la relación de dependencia entre las dos tareas indicadas.
+     * Si la relación ya no existe, también devuelve 204 sin registrar una baja.
      * Tras esta operación la tarea {@code id} podrá iniciarse sin esperar a {@code dependsOnId}.
      *
      * @param id identificador de la tarea dependiente
