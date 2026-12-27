@@ -4,10 +4,14 @@ import com.taskmaster.taskmasterbackend.dto.response.RestoreStagedResponse;
 import com.taskmaster.taskmasterbackend.exception.BusinessException;
 import com.taskmaster.taskmasterbackend.model.User;
 import com.taskmaster.taskmasterbackend.repository.UserRepository;
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
@@ -18,6 +22,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
@@ -40,6 +45,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -323,6 +330,72 @@ class BackupServiceTest {
         assertRejected(validZip(db));
     }
 
+    // -------------------------------------------------------------------------
+    // Historial de Flyway (SEG-18)
+    // -------------------------------------------------------------------------
+
+    static Stream<Arguments> historialesNoValidos() {
+        return Stream.of(
+                historial("checksum de V1 distinto",
+                        "UPDATE flyway_schema_history SET checksum = 1 WHERE version = '1'"),
+                historial("V1 fallida", "UPDATE flyway_schema_history SET success = 0 WHERE version = '1'"),
+                historial("versión posterior fallida", versionPosterior(0)),
+                historial("sin las columnas de Flyway", "DROP TABLE flyway_schema_history",
+                        "CREATE TABLE flyway_schema_history (x int)"),
+                historial("falta una columna", "ALTER TABLE flyway_schema_history DROP COLUMN checksum"),
+                historial("tabla vacía", "DELETE FROM flyway_schema_history"),
+                historial("falta la fila de V1", "DELETE FROM flyway_schema_history WHERE version = '1'"));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("historialesNoValidos")
+    void rechazaCopiaConHistorialDeFlywayNoValido(String caso, String[] alteracion) throws Exception {
+        Path db = migratedDatabase("historial.db", alteracion);
+
+        assertThat(catchRejected(validZip(db), "buena"))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("El archivo no es una copia de seguridad de TaskMaster");
+    }
+
+    static Stream<Arguments> historialesLegitimos() {
+        return Stream.of(
+                historial("intacto"),
+                historial("solo V1", "DELETE FROM flyway_schema_history WHERE version = '1.1'"),
+                historial("baseline con checksum nulo",
+                        "UPDATE flyway_schema_history SET type = 'BASELINE', checksum = NULL WHERE version = '1'"),
+                historial("versión posterior aplicada", versionPosterior(1)),
+                historial("sin la tabla", "DROP TABLE flyway_schema_history"));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("historialesLegitimos")
+    void aceptaCopiaConHistorialDeFlywayLegitimo(String caso, String[] alteracion) throws Exception {
+        assertAccepted(migratedDatabase("historial.db", alteracion));
+    }
+
+    @Test
+    void aceptaCopiaDeLaV100() throws Exception {
+        Path db = fixtures.resolve("v100.db");
+        String sql;
+        try (InputStream in = getClass().getClassLoader().getResourceAsStream("esquemas/esquema-v1.0.0.sql")) {
+            sql = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        String sinComentarios = sql.lines().filter(l -> !l.startsWith("--")).collect(Collectors.joining("\n"));
+        execute(db, Arrays.stream(sinComentarios.split(";")).map(String::trim)
+                .filter(s -> !s.isEmpty()).toArray(String[]::new));
+        insertUser(db);
+
+        assertAccepted(db);
+    }
+
+    @Test
+    void soloLosFallosDelEquipoNoSeAtribuyenALaCopia() {
+        // 13 es SQLITE_FULL y 778, SQLITE_IOERR_WRITE (extendido); 1 es SQLITE_ERROR
+        assertThat(BackupService.isMachineFailure(new SQLException("lleno", null, 13))).isTrue();
+        assertThat(BackupService.isMachineFailure(new SQLException("E/S", null, 778))).isTrue();
+        assertThat(BackupService.isMachineFailure(new SQLException("esquema", null, 1))).isFalse();
+    }
+
     @Test
     void rechazaEntradaConPuntoPunto() throws Exception {
         Path db = fixtures.resolve("ok.db");
@@ -502,6 +575,47 @@ class BackupServiceTest {
         byte[] bytes = Files.readAllBytes(zip);
         Files.delete(zip);
         return bytes;
+    }
+
+    private static Arguments historial(String caso, String... sql) {
+        return Arguments.of(caso, sql);
+    }
+
+    /** Sentencia que añade al historial una versión que esta aplicación no conoce. */
+    private static String versionPosterior(int success) {
+        return "INSERT INTO flyway_schema_history (installed_rank, version, description, type, script, "
+                + "checksum, installed_by, execution_time, success) "
+                + "VALUES (3, '2', 'prueba', 'SQL', 'V2__prueba.sql', 1, '', 0, " + success + ")";
+    }
+
+    /**
+     * BD creada por las migraciones reales, con una cuenta, sobre la que después se ejecutan
+     * las sentencias indicadas.
+     */
+    private Path migratedDatabase(String name, String... sql) throws SQLException {
+        Path db = fixtures.resolve(name);
+        Flyway.configure().dataSource("jdbc:sqlite:" + db, null, null).load().migrate();
+        insertUser(db);
+        execute(db, sql);
+        return db;
+    }
+
+    private static void insertUser(Path db) throws SQLException {
+        execute(db, "INSERT INTO users (id, birth_date, email, password, username) "
+                + "VALUES (1, 0, 'carlos@example.com', 'hash', 'carlos')");
+    }
+
+    /**
+     * Comprueba que la copia se acepta y queda pendiente tal como se subió, sin restos del
+     * ensayo de las migraciones.
+     */
+    private void assertAccepted(Path db) throws IOException {
+        service.stageRestore(USER_ID, "buena", new ByteArrayInputStream(validZip(db)));
+
+        Path pending = dataDir.resolve("restore-pending");
+        assertThat(tree(pending)).containsExactlyInAnyOrder("LISTA", "manifest.properties", "taskmaster.db");
+        assertThat(sha256(pending.resolve("taskmaster.db"))).isEqualTo(sha256(db));
+        assertNoTemporaries();
     }
 
     /** Zip válido salvo, quizá, la base de datos indicada. */
