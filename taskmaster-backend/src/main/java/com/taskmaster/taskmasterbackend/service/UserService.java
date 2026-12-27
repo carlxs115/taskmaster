@@ -13,6 +13,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -47,6 +49,7 @@ public class UserService {
     private final ActivityLogRepository activityLogRepository;
     private final ActivityLogService activityLogService;
     private final WorkLogRepository workLogRepository;
+    private final AvatarStorageService avatarStorageService;
 
     // -------------------------------------------------------------------------
     // Registro y búsqueda
@@ -300,6 +303,10 @@ public class UserService {
      * Los worklogs y logs de actividad se eliminan manualmente antes porque no están
      * en la cascada directa del usuario.</p>
      *
+     * <p>El fichero del avatar se borra del disco una vez confirmada la baja. Si ese
+     * borrado falla, la baja se mantiene y el fichero lo retira la limpieza del
+     * siguiente arranque.</p>
+     *
      * @param password contraseña actual para confirmar la operación
      * @throws BusinessException si la contraseña de confirmación no es correcta
      */
@@ -312,6 +319,8 @@ public class UserService {
             throw new BusinessException("La contraseña no es correcta");
         }
 
+        deleteAvatarFileAfterCommit(user.getAvatarPath());
+
         // Eliminamos worklogs y activity logs manualmente porque no están en la cascada
         // directa del usuario
         workLogRepository.deleteByTaskUserId(userId);
@@ -321,5 +330,25 @@ public class UserService {
         userRepository.delete(user);
 
         log.info("Cuenta eliminada para usuario id: {}", userId);
+    }
+
+    /**
+     * Programa el borrado del fichero de avatar para cuando se confirme la transacción.
+     */
+    private void deleteAvatarFileAfterCommit(String filename) {
+        if (filename == null) return;
+
+        // Tras el commit: si la baja se deshace, la cuenta debe conservar su fichero.
+        // El error no se propaga porque la cuenta ya está borrada y el cliente vería un 500.
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    avatarStorageService.delete(filename);
+                } catch (RuntimeException e) {
+                    log.warn("No se pudo borrar el avatar {}: {}", filename, e.getMessage());
+                }
+            }
+        });
     }
 }
