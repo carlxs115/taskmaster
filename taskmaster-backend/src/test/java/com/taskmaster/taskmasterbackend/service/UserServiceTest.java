@@ -91,7 +91,7 @@ class UserServiceTest {
     void setUp() {
         activityLogService = mock(ActivityLogService.class);
         userService = new UserService(userRepository, passwordEncoder, taskRepository, projectRepository,
-                activityLogRepository, activityLogService, workLogRepository);
+                activityLogRepository, activityLogService, workLogRepository, mock(AvatarStorageService.class));
 
         propietario = em.persist(user("propietario"));
         ajeno = em.persist(user("ajeno"));
