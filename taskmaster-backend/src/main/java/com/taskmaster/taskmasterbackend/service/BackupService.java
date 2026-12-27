@@ -8,6 +8,7 @@ import com.taskmaster.taskmasterbackend.exception.ResourceNotFoundException;
 import com.taskmaster.taskmasterbackend.model.User;
 import com.taskmaster.taskmasterbackend.repository.UserRepository;
 import lombok.extern.slf4j.Slf4j;
+import org.flywaydb.core.Flyway;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.env.Environment;
 import org.springframework.http.HttpStatus;
@@ -104,6 +105,12 @@ public class BackupService {
 
     /** Tablas que debe tener la base de datos de la copia (las demás las crea {@code ddl-auto}). */
     private static final List<String> REQUIRED_TABLES = List.of("users", "projects", "tasks");
+
+    /** Tabla en la que Flyway guarda el historial de migraciones (su nombre por defecto). */
+    private static final String FLYWAY_HISTORY_TABLE = "flyway_schema_history";
+
+    /** Subdirectorio del staging donde se ensayan las migraciones; no puede venir en la copia. */
+    private static final String MIGRATION_TRIAL_DIR = "ensayo-migracion";
 
     private static final String UNAVAILABLE_MESSAGE =
             "La copia de seguridad solo está disponible cuando hay una única cuenta en este equipo";
@@ -271,6 +278,7 @@ public class BackupService {
                 extract(upload, staging);
                 checkManifest(staging.resolve(MANIFEST_ENTRY));
                 List<String> usernames = validateDatabase(staging.resolve(BackupPaths.BACKUP_DATABASE_ENTRY));
+                checkMigrations(staging.resolve(BackupPaths.BACKUP_DATABASE_ENTRY));
 
                 Files.writeString(staging.resolve(BackupPaths.READY_MARKER), Instant.now().toString());
                 BackupPaths.deleteRecursively(paths.pendingDir());
@@ -658,6 +666,90 @@ public class BackupService {
         } catch (SQLException e) {
             throw new BusinessException(INVALID_BACKUP_MESSAGE);
         }
+    }
+
+    /**
+     * Comprueba que las migraciones del arranque se pueden ejecutar sobre la base de datos de
+     * la copia: si fallaran después de aplicar la restauración, el backend no arrancaría.
+     *
+     * <p>Las ensaya con {@code migrate()} sobre una copia desechable, porque comparar los
+     * <i>checksums</i> o llamar a {@code validate()} deja pasar historiales que impiden
+     * arrancar (tabla vacía, sin la fila de V1, nombres ocupados...). La configuración tiene que
+     * coincidir con las propiedades {@code spring.flyway.*} de {@code application.properties}.
+     * Además se rechaza cualquier migración fallida, aunque Flyway la ignore hoy.</p>
+     *
+     * <p>Se llama después de {@code validateDatabase}: antes de abrir la base de datos en
+     * escritura ya se han descartado los triggers, las vistas y las tablas virtuales.</p>
+     *
+     * @param database base de datos extraída, que no se modifica
+     * @throws BusinessException si las migraciones no se pueden ejecutar sobre ella
+     * @throws IOException       si el ensayo falla por el equipo (disco lleno, error de E/S...)
+     */
+    private static void checkMigrations(Path database) throws IOException {
+        SQLiteConfig config = new SQLiteConfig();
+        config.setReadOnly(true);
+        try (Connection connection = DriverManager.getConnection("jdbc:sqlite:" + database, config.toProperties());
+             Statement statement = connection.createStatement()) {
+            statement.execute("PRAGMA trusted_schema = OFF");
+
+            boolean hasHistory;
+            try (ResultSet result = statement.executeQuery("SELECT count(*) FROM sqlite_master"
+                    + " WHERE type = 'table' AND name = '" + FLYWAY_HISTORY_TABLE + "'")) {
+                hasHistory = result.next() && result.getLong(1) != 0;
+            }
+            if (hasHistory) {
+                try (ResultSet result = statement.executeQuery(
+                        "SELECT count(*) FROM " + FLYWAY_HISTORY_TABLE + " WHERE success IS NOT 1")) {
+                    if (!result.next() || result.getLong(1) != 0) {
+                        throw new BusinessException(INVALID_BACKUP_MESSAGE);
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            throw new BusinessException(INVALID_BACKUP_MESSAGE);
+        }
+
+        Path trialDir = database.resolveSibling(MIGRATION_TRIAL_DIR);
+        Files.createDirectory(trialDir);
+        Path trial = Files.copy(database, trialDir.resolve(BackupPaths.BACKUP_DATABASE_ENTRY));
+        log.info("Ensayando las migraciones sobre una copia desechable de la base de datos a restaurar");
+        try {
+            Flyway.configure(BackupService.class.getClassLoader())
+                    .dataSource("jdbc:sqlite:" + trial, null, null)
+                    .baselineOnMigrate(true)
+                    .baselineVersion("1")
+                    .load()
+                    .migrate();
+        } catch (RuntimeException e) {
+            // No solo FlywayException: un historial alterado puede provocar otras
+            Throwable root = e;
+            SQLException sqlError = null;
+            for (Throwable cause = e; cause != null; cause = cause.getCause()) {
+                root = cause;
+                if (sqlError == null && cause instanceof SQLException found) {
+                    sqlError = found;
+                }
+            }
+            if (sqlError != null && isMachineFailure(sqlError)) {
+                throw new IOException("No se pudieron ensayar las migraciones de la copia", e);
+            }
+            // Sin los mensajes, que pueden llevar datos de la copia
+            log.warn("Copia rechazada al ensayar las migraciones: {} (causa: {}, código SQLite: {})",
+                    e.getClass().getName(), root.getClass().getName(),
+                    sqlError == null ? "ninguno" : sqlError.getErrorCode());
+            throw new BusinessException(INVALID_BACKUP_MESSAGE);
+        }
+        // Si no se puede borrar, se propaga: el ensayo no debe acabar en restore-pending/
+        BackupPaths.deleteRecursively(trialDir);
+    }
+
+    /**
+     * @return {@code true} si el error de SQLite se debe al equipo y no a la copia: error de
+     *         E/S (10), disco lleno (13) o no poder abrir el fichero (14), también extendidos
+     */
+    static boolean isMachineFailure(SQLException error) {
+        int code = error.getErrorCode() & 0xff;
+        return code == 10 || code == 13 || code == 14;
     }
 
     // -------------------------------------------------------------------------
