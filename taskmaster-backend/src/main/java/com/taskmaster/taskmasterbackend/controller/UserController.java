@@ -92,7 +92,7 @@ public class UserController {
      * GET /api/users/me/avatar
      * Devuelve la foto de perfil del usuario autenticado como bytes binarios.
      *
-     * @return 200 OK con la imagen, o 404 si el usuario no tiene avatar
+     * @return 200 OK con la imagen, o 404 si el usuario no tiene avatar o falta su fichero
      * @throws IOException si ocurre un error al leer el fichero del disco
      */
     @GetMapping("/me/avatar")
@@ -126,14 +126,14 @@ public class UserController {
      * Incluye la cabecera {@code Cache-Control: no-cache} para que el cliente
      * siempre pida la imagen actualizada tras una subida.
      *
-     * @return 200 OK con la imagen y su Content-Type, o 404 si no tiene avatar
+     * @return 200 OK con la imagen y su Content-Type, o 404 si no tiene avatar o falta su fichero
      * @throws IOException si ocurre un error al leer el fichero del disco
      */
     private ResponseEntity<byte[]> buildAvatarResponse(Long userId) throws IOException {
         AvatarService.AvatarData data = avatarService.getAvatar(userId);
 
-        // Si el usuario no tiene avatar devolvemos 404 para que el frontend
-        // muestre el placeholder de iniciales
+        // Si el usuario no tiene avatar o falta su fichero devolvemos 404 para que
+        // el frontend muestre el placeholder de iniciales
         if (data == null) return ResponseEntity.notFound().build();
 
         return ResponseEntity.ok()

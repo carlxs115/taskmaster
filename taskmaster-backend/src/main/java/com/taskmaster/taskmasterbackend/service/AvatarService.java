@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.nio.file.NoSuchFileException;
 import java.util.Arrays;
 import java.util.Set;
 
@@ -100,7 +101,7 @@ public class AvatarService {
      * Obtiene los bytes del avatar de un usuario junto con su tipo MIME.
      *
      * @return {@link AvatarData} con los bytes de la imagen y su Content-Type,
-     *         o {@code null} si el usuario no tiene avatar asignado
+     *         o {@code null} si el usuario no tiene avatar asignado o su fichero no existe
      * @throws IOException               si ocurre un error al leer el fichero del disco
      * @throws ResourceNotFoundException si el usuario no existe
      */
@@ -113,7 +114,14 @@ public class AvatarService {
         // Si el usuario no tiene avatar asignado devolvemos null, el controlador responderá con 404 Not Found
         if (filename == null) return null;
 
-        byte[] bytes = storageService.load(filename);
+        byte[] bytes;
+        try {
+            bytes = storageService.load(filename);
+        } catch (NoSuchFileException e) {
+            // Sin el fichero es como no tener avatar. No registramos la excepción: su mensaje es la ruta
+            log.warn("Falta el fichero del avatar del usuario id {}", userId);
+            return null;
+        }
         String contentType = storageService.resolveContentType(filename);
 
         return new AvatarData(bytes, contentType);
