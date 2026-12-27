@@ -121,15 +121,7 @@ public class RegisterController {
                     if (response.statusCode() == 201) {
                         handleGoToLogin();
                     } else {
-                        try {
-                            JsonNode json = objectMapper.readTree(response.body());
-                            String msg = json.has("message")
-                                    ? json.get("message").asText()
-                                    : lm.get("register.error.generic");
-                            showError(msg);
-                        } catch (Exception ex) {
-                            showError(lm.get("register.error.generic"));
-                        }
+                        showError(lm.get(registerErrorKey(response.statusCode(), response.body())));
                     }
                 });
             } catch (Exception e) {
@@ -177,6 +169,49 @@ public class RegisterController {
         var resource = getClass().getResource(
                 "/com/taskmaster/taskmasterfrontend/themes/theme-amatista.css");
         return resource != null ? resource.toExternalForm() : null;
+    }
+
+    /**
+     * Devuelve la clave i18n que explica por qué ha fallado el registro.
+     *
+     * <p>El backend no envía códigos de error propios: cuando el código HTTP no
+     * basta, se compara el texto literal del campo {@code error}, que está
+     * siempre en español.</p>
+     *
+     * @param status código HTTP de la respuesta
+     * @param body   cuerpo de la respuesta
+     * @return clave i18n del aviso
+     */
+    private String registerErrorKey(int status, String body) {
+        if (status >= 500) return "error.cuenta.servidor";
+        if (status != 400) return "register.error.generic";
+
+        String error = "";
+        JsonNode fields = objectMapper.createObjectNode();
+        try {
+            JsonNode json = objectMapper.readTree(body);
+            error = json.path("error").asText("");
+            fields = json.path("fields");
+        } catch (Exception e) {
+            // Cuerpo que no es JSON: se muestra el aviso genérico
+        }
+
+        return switch (error) {
+            case "El nombre de usuario ya está en uso" ->
+                    "error.cuenta.usuario.duplicado";
+            case "El email ya está registrado" ->
+                    "error.cuenta.email.duplicado";
+            case "El nombre de usuario no puede contener @" ->
+                    "common.error.username.at";
+            case "La contraseña no puede superar los 72 bytes" ->
+                    "common.error.password.too.long";
+            case "Error de validación" -> {
+                if (fields.has("email")) yield "error.cuenta.email.invalido";
+                if (fields.has("password")) yield "common.error.password.length";
+                yield "error.cuenta.datos.invalidos";
+            }
+            default -> "register.error.generic";
+        };
     }
 
     /**
