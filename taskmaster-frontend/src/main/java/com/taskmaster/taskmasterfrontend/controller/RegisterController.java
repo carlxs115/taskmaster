@@ -63,7 +63,7 @@ public class RegisterController {
      * Valida el formulario y envía la solicitud de registro al backend.
      *
      * <p>Comprueba que todos los campos estén rellenos, que el nombre de
-     * usuario no contenga {@code @}, que la contraseña tenga al menos
+     * usuario no contenga {@code @} ni {@code :}, que la contraseña tenga al menos
      * 6 caracteres y no supere los 72 bytes, que se haya seleccionado una
      * fecha de nacimiento y que el usuario tenga al menos 14 años. Si el
      * registro es exitoso, navega a la pantalla de login.</p>
@@ -82,6 +82,11 @@ public class RegisterController {
 
         if (username.contains("@")) {
             showError(lm.get("common.error.username.at"));
+            return;
+        }
+
+        if (username.contains(":")) {
+            showError(lm.get("common.error.username.colon"));
             return;
         }
 

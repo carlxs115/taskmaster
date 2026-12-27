@@ -26,7 +26,7 @@ public class UpdateProfileRequest {
     /**
      * Nuevo nombre de usuario.
      * Debe ser único en el sistema si ha cambiado respecto al actual.
-     * No puede contener {@code @}: lo valida {@code UserService} y no una anotación,
+     * No puede contener {@code @} ni {@code :}: lo valida {@code UserService} y no una anotación,
      * para que las cuentas antiguas puedan conservar su nombre.
      */
     @NotBlank(message = "El nombre de usuario es obligatorio")
