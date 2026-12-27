@@ -14,6 +14,7 @@ import org.springframework.mock.web.MockMultipartFile;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.NoSuchFileException;
 import java.util.Arrays;
 import java.util.Optional;
 
@@ -218,6 +219,19 @@ class AvatarServiceTest {
         assertThat(avatarService.getAvatar(USER_ID)).isNull();
 
         verifyNoInteractions(storageService);
+    }
+
+    @Test
+    void getAvatarConFicheroInexistenteDevuelveNull() throws IOException {
+        User usuario = existente("foto.png");
+        when(storageService.load("foto.png")).thenThrow(new NoSuchFileException("foto.png"));
+
+        assertThat(avatarService.getAvatar(USER_ID)).isNull();
+
+        // Es una lectura: no corrige la referencia ni toca el disco
+        assertThat(usuario.getAvatarPath()).isEqualTo("foto.png");
+        verify(userRepository, never()).save(any());
+        verify(storageService, never()).delete(any());
     }
 
     @Test
