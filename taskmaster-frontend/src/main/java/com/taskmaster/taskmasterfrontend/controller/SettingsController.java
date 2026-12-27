@@ -613,12 +613,14 @@ public class SettingsController {
 
                 if (status == 202) {
                     List<String> usernames = new ArrayList<>();
-                    for (JsonNode name : objectMapper.readTree(response.body()).path("usernames")) {
+                    JsonNode staged = objectMapper.readTree(response.body());
+                    for (JsonNode name : staged.path("usernames")) {
                         usernames.add(name.asText());
                     }
+                    int skippedAvatars = staged.path("skippedAvatars").asInt(0);
                     Platform.runLater(() -> {
                         restoreBackupButton.setDisable(false);
-                        showRestoreReadyDialog(usernames);
+                        showRestoreReadyDialog(usernames, skippedAvatars);
                     });
                 } else {
                     String key = status == 413
@@ -659,18 +661,23 @@ public class SettingsController {
      * Informa de que la restauración queda preparada y ofrece cerrar TaskMaster
      * para aplicarla en el siguiente arranque.
      *
-     * @param usernames cuentas que contiene la copia
+     * @param usernames      cuentas que contiene la copia
+     * @param skippedAvatars fotos de perfil de la copia que se han omitido; con 0 no se menciona
      */
-    private void showRestoreReadyDialog(List<String> usernames) {
+    private void showRestoreReadyDialog(List<String> usernames, int skippedAvatars) {
         ButtonType closeButton = new ButtonType(lm.get("settings.backup.restore.close"),
                 ButtonBar.ButtonData.OK_DONE);
         ButtonType laterButton = new ButtonType(lm.get("settings.backup.restore.later"),
                 ButtonBar.ButtonData.CANCEL_CLOSE);
 
-        Alert dialog = new Alert(Alert.AlertType.INFORMATION,
-                MessageFormat.format(lm.get("settings.backup.restore.ready.content"),
-                        String.join(", ", usernames)),
-                closeButton, laterButton);
+        String content = MessageFormat.format(lm.get("settings.backup.restore.ready.content"),
+                String.join(", ", usernames));
+        if (skippedAvatars > 0) {
+            content += "\n\n" + MessageFormat.format(lm.get("settings.backup.restore.ready.skipped"),
+                    skippedAvatars);
+        }
+
+        Alert dialog = new Alert(Alert.AlertType.INFORMATION, content, closeButton, laterButton);
         dialog.setTitle(lm.get("settings.backup.restore.ready.title"));
         dialog.setHeaderText(lm.get("settings.backup.restore.ready.title"));
 
