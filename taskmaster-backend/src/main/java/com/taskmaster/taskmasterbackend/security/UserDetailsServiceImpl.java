@@ -8,6 +8,9 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+import java.util.Optional;
+
 /**
  * Implementación de {@link UserDetailsService} que carga usuarios desde la base de datos.
  *
@@ -32,6 +35,10 @@ public class UserDetailsServiceImpl implements UserDetailsService {
      * Spring Security llama a este método automáticamente en cada petición
      * autenticada, antes de ejecutar el controlador correspondiente.</p>
      *
+     * <p>El email no distingue mayúsculas, pero la coincidencia exacta va primero. Si no la
+     * hay y varias cuentas antiguas tienen ese email con otras mayúsculas, no se elige
+     * ninguna.</p>
+     *
      * <p>El objeto {@link UserDetails} devuelto contiene:</p>
      * <ul>
      *     <li>username - identificador del usuario</li>
@@ -40,7 +47,8 @@ public class UserDetailsServiceImpl implements UserDetailsService {
      * </ul>
      *
      * @param username nombre de usuario o email a buscar (lo que el usuario introdujo)
-     * @throws UsernameNotFoundException si no existe ningún usuario con ese username o email
+     * @throws UsernameNotFoundException si no existe ningún usuario con ese username o email,
+     *                                   o si el email es ambiguo
      */
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
@@ -48,6 +56,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         com.taskmaster.taskmasterbackend.model.User user = userRepository
                 .findByUsername(username)
                 .or(() -> userRepository.findByEmail(username))
+                .or(() -> findByEmailIgnoringCase(username))
 
                 // SEGURIDAD: el mensaje no incluye el username recibido para evitar
                 // que un atacante pueda confirmar qué usuarios existen en el sistema
@@ -58,5 +67,11 @@ public class UserDetailsServiceImpl implements UserDetailsService {
                 .password(user.getPassword())
                 .roles("USER") // todos los usuarios de TaskMaster tienen el mismo rol
                 .build();
+    }
+
+    /** Busca por email sin distinguir mayúsculas, solo si coincide una única cuenta. */
+    private Optional<com.taskmaster.taskmasterbackend.model.User> findByEmailIgnoringCase(String email) {
+        List<String> matches = userRepository.findEmailsIgnoringCase(email);
+        return matches.size() == 1 ? userRepository.findByEmail(matches.getFirst()) : Optional.empty();
     }
 }

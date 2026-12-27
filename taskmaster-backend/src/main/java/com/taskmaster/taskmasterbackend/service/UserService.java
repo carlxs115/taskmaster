@@ -58,8 +58,8 @@ public class UserService {
      * <p>Pasos que realiza:</p>
      * <ol>
      *   <li>Valida que el username no contenga {@code @}</li>
-     *   <li>Valida que el username y email no estén ya en uso, y que el email no sea
-     *       el username de otra cuenta</li>
+     *   <li>Valida que el username y email no estén ya en uso (el email, sin distinguir
+     *       mayúsculas), y que el email no sea el username de otra cuenta</li>
      *   <li>Cifra la contraseña con BCrypt</li>
      *   <li>Crea la configuración por defecto del usuario ({@link UserSettings})</li>
      *   <li>Persiste el usuario con su configuración en cascada</li>
@@ -81,7 +81,7 @@ public class UserService {
         }
 
         // Si el email fuera el username de otra cuenta, el login con él llevaría a esa otra
-        if (userRepository.existsByEmail(email) || userRepository.existsByUsername(email)) {
+        if (!userRepository.findEmailsIgnoringCase(email).isEmpty() || userRepository.existsByUsername(email)) {
             throw new BusinessException("El email ya está registrado");
         }
 
@@ -136,6 +136,10 @@ public class UserService {
      * <p>Solo se validan los valores que cambian: una cuenta anterior a esta regla puede
      * conservar un username con {@code @}.</p>
      *
+     * <p>El email se compara con los de otros usuarios sin distinguir mayúsculas. Cambiar solo
+     * las mayúsculas del propio está permitido mientras no quede idéntico al de otro usuario:
+     * las cuentas anteriores a esta regla pueden tener emails que solo difieren en eso.</p>
+     *
      * @throws BusinessException si el nuevo username contiene {@code @}, si el username o el
      *                           email ya están en uso por otro usuario o si el email es el
      *                           username de otro usuario
@@ -155,7 +159,10 @@ public class UserService {
         if (!user.getEmail().equals(email)) {
             // El email puede ser el username de la propia cuenta, pero no el de otra
             boolean isOtherUsername = !user.getUsername().equals(email) && userRepository.existsByUsername(email);
-            if (isOtherUsername || userRepository.existsByEmail(email)) {
+            boolean isOtherEmail = userRepository.existsByEmail(email)
+                    || (!user.getEmail().equalsIgnoreCase(email)
+                        && !userRepository.findEmailsIgnoringCase(email).isEmpty());
+            if (isOtherUsername || isOtherEmail) {
                 throw new BusinessException("El email ya está en uso");
             }
         }
