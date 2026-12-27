@@ -206,11 +206,11 @@ public class SecurityController {
                         showInfo(lm.get("security.password.success"));
                         loadAccessLog();
                     } else {
-                        showError(lm.get("security.password.error.wrong"));
+                        showError(lm.get(passwordErrorKey(response.statusCode(), response.body())));
                     }
                 });
             } catch (Exception e) {
-                Platform.runLater(() -> showError(lm.get("security.password.error.generic")));
+                Platform.runLater(() -> showError(lm.get("error.connection")));
             }
         }, "security-change-password");
         t.setDaemon(true);
@@ -363,6 +363,46 @@ public class SecurityController {
         var resource = getClass().getResource(
                 "/com/taskmaster/taskmasterfrontend/themes/theme-amatista.css");
         return resource != null ? resource.toExternalForm() : null;
+    }
+
+    /**
+     * Devuelve la clave i18n que explica por qué ha fallado el cambio de contraseña.
+     *
+     * <p>El backend no envía códigos de error propios: cuando el código HTTP no
+     * basta, se compara el texto literal del campo {@code error}, que está
+     * siempre en español.</p>
+     *
+     * @param status código HTTP de la respuesta
+     * @param body   cuerpo de la respuesta
+     * @return clave i18n del aviso
+     */
+    private String passwordErrorKey(int status, String body) {
+        if (status == 401) return "error.cuenta.sesion";
+        if (status >= 500) return "error.cuenta.servidor";
+        if (status != 400) return "security.password.error.generic";
+
+        String error = "";
+        JsonNode fields = objectMapper.createObjectNode();
+        try {
+            JsonNode json = objectMapper.readTree(body);
+            error = json.path("error").asText("");
+            fields = json.path("fields");
+        } catch (Exception e) {
+            // Cuerpo que no es JSON: se muestra el aviso genérico
+        }
+
+        return switch (error) {
+            case "La contraseña actual no es correcta" ->
+                    "error.cuenta.password.actual";
+            case "La contraseña no puede superar los 72 bytes" ->
+                    "common.error.password.too.long";
+            case "Error de validación" -> {
+                if (fields.has("currentPassword")) yield "error.cuenta.password.actual";
+                if (fields.has("newPassword")) yield "common.error.password.length";
+                yield "error.cuenta.datos.invalidos";
+            }
+            default -> "security.password.error.generic";
+        };
     }
 
     /**
