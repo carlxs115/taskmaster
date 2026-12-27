@@ -103,6 +103,7 @@ public class EditProfileController {
      * El nombre de usuario solo puede contener {@code @} si es el que ya tenía la cuenta.
      * Si la operación es exitosa, actualiza el username en {@link AppContext},
      * refresca las credenciales del servicio API y cierra el diálogo.
+     * Si el backend rechaza el guardado, muestra un aviso traducido y el diálogo sigue abierto.
      */
     @FXML
     private void handleSave() {
@@ -155,12 +156,7 @@ public class EditProfileController {
                         if (onProfileUpdated != null) onProfileUpdated.run();
                         closeDialog();
                     } else {
-                        try {
-                            String msg = response.body();
-                            showError(msg.isEmpty() ? lm.get("common.error.save") : msg);
-                        } catch (Exception ignored) {
-                            showError(lm.get("common.error.save"));
-                        }
+                        showError(lm.get(saveErrorKey(response.statusCode(), response.body())));
                     }
                 });
             } catch (Exception e) {
@@ -182,6 +178,30 @@ public class EditProfileController {
     // -------------------------------------------------------------------------
     // Métodos privados
     // -------------------------------------------------------------------------
+
+    /**
+     * Elige el aviso para un guardado rechazado por el backend, sin mostrar nunca su texto.
+     *
+     * @param status código HTTP de la respuesta
+     * @param body   cuerpo de la respuesta, que puede estar vacío o no ser JSON
+     * @return la clave i18n del aviso
+     */
+    private String saveErrorKey(int status, String body) {
+        if (status != 400) return "common.error.save";
+        try {
+            JsonNode error = objectMapper.readTree(body);
+            if (error.path("fields").has("email")) return "error.cuenta.email.invalido";
+            // Los literales deben coincidir con los de UserService en el backend
+            return switch (error.path("error").asText("")) {
+                case "El nombre de usuario ya está en uso" -> "error.cuenta.usuario.en.uso";
+                case "El email ya está en uso" -> "error.cuenta.email.en.uso";
+                case "El nombre de usuario no puede contener @" -> "common.error.username.at";
+                default -> "common.error.save";
+            };
+        } catch (Exception e) {
+            return "common.error.save";
+        }
+    }
 
     /**
      * Muestra un mensaje de error en la etiqueta de error del formulario.
