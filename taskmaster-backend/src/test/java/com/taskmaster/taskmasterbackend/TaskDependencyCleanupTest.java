@@ -8,6 +8,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 
 import java.util.List;
 
@@ -17,8 +19,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Tests de {@link TaskDependencyCleanup}: limpieza al arrancar de las dependencias inválidas (SEG-8)
- * y de los registros de trabajo huérfanos (SEG-9).
+ * Tests de {@link TaskDependencyCleanup}: limpieza al arrancar de las dependencias inválidas (SEG-8),
+ * de los registros de trabajo huérfanos (SEG-9) y de las subtareas de otro usuario (SEG-15).
  *
  * @author Carlos
  */
@@ -72,6 +74,33 @@ class TaskDependencyCleanupTest {
         assertThatCode(() -> taskDependencyCleanup.cleanOnStartup()).doesNotThrowAnyException();
 
         verify(taskRepository).deleteInvalidDependencies();
+    }
+
+    @Test
+    void cleanOnStartupDesvinculaLasSubtareasDeOtroUsuario() {
+        when(taskRepository.detachForeignSubtasks()).thenReturn(1);
+
+        taskDependencyCleanup.cleanOnStartup();
+
+        verify(taskRepository).detachForeignSubtasks();
+    }
+
+    @Test
+    void cleanOnStartupNoImpideElArranqueSiFallaLaDesvinculacion() {
+        when(taskRepository.detachForeignSubtasks()).thenThrow(new RuntimeException("BD no disponible"));
+
+        assertThatCode(() -> taskDependencyCleanup.cleanOnStartup()).doesNotThrowAnyException();
+
+        verify(taskRepository).deleteInvalidDependencies();
+        verify(taskRepository).deleteOrphanWorkLogs();
+    }
+
+    @Test
+    void cleanOnStartupVaAntesQueLaPurga() throws NoSuchMethodException {
+        Order orden = TaskDependencyCleanup.class.getMethod("cleanOnStartup").getAnnotation(Order.class);
+
+        assertThat(orden).isNotNull();
+        assertThat(orden.value()).isEqualTo(Ordered.HIGHEST_PRECEDENCE);
     }
 
     @Test

@@ -314,6 +314,26 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
         deleteOrphanWorkLogs();
     }
 
+    /**
+     * Desvincula de su padre las subtareas cuyo dueño no es el de la tarea padre, que pasan
+     * a ser tareas raíz de su dueño sin perder nada más (SEG-15). Desde SEG-6 no se pueden
+     * crear desde cero, pero puede haber datos anteriores, y la cascada de
+     * {@code Task.subTasks} borraría la subtarea junto con un padre ajeno.
+     *
+     * <p>Afecta a todos los usuarios, es idempotente y no toca las subtareas de un padre
+     * inexistente. No actualiza las entidades ya cargadas: hay que llamarla antes de
+     * cargar {@code subTasks}.</p>
+     *
+     * @return número de subtareas desvinculadas
+     */
+    @Modifying(flushAutomatically = true)
+    @Transactional
+    @Query(nativeQuery = true, value =
+            "UPDATE tasks SET parent_task_id = NULL " +
+            "WHERE EXISTS (SELECT 1 FROM tasks p " +
+            "WHERE p.id = tasks.parent_task_id AND p.user_id <> tasks.user_id)")
+    int detachForeignSubtasks();
+
     // -------------------------------------------------------------------------
     // Exportación de datos por cuenta (FUN-2)
     // -------------------------------------------------------------------------
