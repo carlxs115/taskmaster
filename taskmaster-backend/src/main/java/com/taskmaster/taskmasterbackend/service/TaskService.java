@@ -84,7 +84,7 @@ public class TaskService {
      */
     public List<Task> getSubTasks(Long parentTaskId, Long userId) {
         findOwnedTask(parentTaskId, userId);
-        return taskRepository.findByParentTaskIdAndDeletedFalse(parentTaskId);
+        return onlyOwned(taskRepository.findByParentTaskIdAndDeletedFalse(parentTaskId), userId);
     }
 
     /**
@@ -304,7 +304,7 @@ public class TaskService {
 
         // Regla de negocio: no se puede completar una tarea con subtareas pendientes
         if (status == TaskStatus.DONE && oldStatus != TaskStatus.DONE) {
-            if (hasPendingSubtasks(taskId)) {
+            if (hasPendingSubtasks(taskId, userId)) {
                 throw new BusinessException("No puedes completar esta tarea porque tiene subtareas pendientes");
             }
         }
@@ -375,7 +375,7 @@ public class TaskService {
 
         // Regla de negocio: una tarea no puede completarse si tiene subtareas pendientes
         if (newStatus == TaskStatus.DONE) {
-            if (hasPendingSubtasks(taskId)) {
+            if (hasPendingSubtasks(taskId, userId)) {
                 throw new BusinessException("No puedes completar esta tarea porque tiene subtareas pendientes");
             }
         }
@@ -603,12 +603,12 @@ public class TaskService {
     }
 
     /**
-     * Indica si la tarea tiene subtareas activas sin terminar.
+     * Indica si la tarea tiene subtareas activas del usuario sin terminar.
      * Las subtareas {@code DONE} o {@code CANCELLED} no cuentan como pendientes.
      */
-    private boolean hasPendingSubtasks(Long taskId) {
-        return taskRepository.existsByParentTaskIdAndStatusNotInAndDeletedFalse(
-                taskId, List.of(TaskStatus.DONE, TaskStatus.CANCELLED));
+    private boolean hasPendingSubtasks(Long taskId, Long userId) {
+        return taskRepository.existsByParentTaskIdAndUserIdAndStatusNotInAndDeletedFalse(
+                taskId, userId, List.of(TaskStatus.DONE, TaskStatus.CANCELLED));
     }
 
     /**
@@ -619,7 +619,7 @@ public class TaskService {
      */
     public List<Task> getAllSubTasks(Long parentTaskId, Long userId) {
         findOwnedTask(parentTaskId, userId);
-        return taskRepository.findByParentTaskId(parentTaskId);
+        return onlyOwned(taskRepository.findByParentTaskId(parentTaskId), userId);
     }
 
     /**
@@ -654,6 +654,16 @@ public class TaskService {
         return taskRepository.findById(taskId)
                 .filter(t -> t.getUser().getId().equals(userId) && t.isDeleted())
                 .orElseThrow(() -> new ResourceNotFoundException("Tarea no encontrada en la papelera"));
+    }
+
+    /**
+     * Se queda con las tareas del usuario, sin cambiar su orden. Puede haber subtareas de
+     * otro dueño creadas antes de SEG-6 (SEG-15).
+     */
+    private List<Task> onlyOwned(List<Task> tasks, Long userId) {
+        return tasks.stream()
+                .filter(task -> task.getUser().getId().equals(userId))
+                .toList();
     }
 
     /**
@@ -707,7 +717,7 @@ public class TaskService {
                 copy.getTitle()
         );
 
-        for (Task sub : taskRepository.findByParentTaskIdAndDeletedFalse(source.getId())) {
+        for (Task sub : onlyOwned(taskRepository.findByParentTaskIdAndDeletedFalse(source.getId()), userId)) {
             copyTree(sub, copy, sub.getTitle(), userId);
         }
         return copy;

@@ -434,6 +434,58 @@ class UserServiceTest {
     }
 
     @Test
+    void deleteAccountConservaLaSubtareaDeOtroUsuario() {
+        User dueno = em.find(User.class, propietario.getId());
+        User otro = em.find(User.class, ajeno.getId());
+        Task padre = em.persist(task("Padre", null, null, dueno));
+        Task hija = em.persist(task("Subtarea ajena", null, padre, otro));
+        Task dependiente = task("Dependiente", null, null, otro);
+        dependiente.getDependencies().add(hija);
+        em.persist(dependiente);
+        WorkLog deLaHija = em.persist(registro(hija));
+        em.flush();
+        em.clear();
+
+        userService.deleteAccount(propietario.getId(), CLAVE);
+        em.flush();
+        em.clear();
+
+        assertThat(em.find(Task.class, padre.getId())).isNull();
+        Task enBd = em.find(Task.class, hija.getId());
+        assertThat(enBd).isNotNull();
+        assertThat(enBd.getParentTask()).isNull();
+        assertThat(em.find(WorkLog.class, deLaHija.getId())).isNotNull();
+        assertThat(em.find(Task.class, dependiente.getId()).getDependencies())
+                .extracting(Task::getId)
+                .containsExactly(hija.getId());
+    }
+
+    @Test
+    void deleteAccountNoDejaReferenciasHuerfanas() {
+        Task deOtro = em.persist(task("De otro", null, null, em.find(User.class, ajeno.getId())));
+        Task propia = em.persist(task("Propia", null, null, em.find(User.class, propietario.getId())));
+        em.flush();
+        // Dependencia entre usuarios anterior a SEG-8: el servicio ya no permite crearla
+        em.getEntityManager()
+                .createNativeQuery("INSERT INTO task_dependencies (task_id, depends_on_task_id) VALUES (?1, ?2)")
+                .setParameter(1, deOtro.getId())
+                .setParameter(2, propia.getId())
+                .executeUpdate();
+        em.clear();
+
+        userService.deleteAccount(propietario.getId(), CLAVE);
+        em.flush();
+        em.clear();
+
+        Object filas = em.getEntityManager()
+                .createNativeQuery("SELECT COUNT(*) FROM task_dependencies WHERE depends_on_task_id = ?1")
+                .setParameter(1, propia.getId())
+                .getSingleResult();
+        assertThat(((Number) filas).longValue()).isZero();
+        assertThat(em.find(Task.class, deOtro.getId())).isNotNull();
+    }
+
+    @Test
     void lasOperacionesConUsuarioInexistenteLanzanNoEncontrado() {
         assertThatThrownBy(() -> userService.updateProfile(Long.MAX_VALUE, "x", "x@example.com", NACIMIENTO))
                 .isInstanceOf(ResourceNotFoundException.class);

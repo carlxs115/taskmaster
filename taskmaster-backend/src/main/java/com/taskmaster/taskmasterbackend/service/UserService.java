@@ -298,7 +298,8 @@ public class UserService {
      * <p>Gracias al {@code CascadeType.ALL} definido en {@link com.taskmaster.taskmasterbackend.model.User},
      * se eliminan automáticamente en cascada sus proyectos, tareas y configuración.
      * Los worklogs y logs de actividad se eliminan manualmente antes porque no están
-     * en la cascada directa del usuario.</p>
+     * en la cascada directa del usuario. Las subtareas de otros usuarios que cuelguen de
+     * sus tareas se conservan como tareas raíz (SEG-15).</p>
      *
      * @param password contraseña actual para confirmar la operación
      * @throws BusinessException si la contraseña de confirmación no es correcta
@@ -317,8 +318,14 @@ public class UserService {
         workLogRepository.deleteByTaskUserId(userId);
         activityLogRepository.deleteByUserId(userId);
 
+        // Antes del borrado: la cascada de subTasks no mira el dueño y borraría las de otros
+        taskRepository.detachForeignSubtasks();
+
         // Al borrar el usuario, JPA elimina en cascada proyectos, tareas y settings
         userRepository.delete(user);
+
+        // Dependencias y registros que apuntaran a las tareas borradas
+        taskRepository.deleteOrphanTaskReferences();
 
         log.info("Cuenta eliminada para usuario id: {}", userId);
     }

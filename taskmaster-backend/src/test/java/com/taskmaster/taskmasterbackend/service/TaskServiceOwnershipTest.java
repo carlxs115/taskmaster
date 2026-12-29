@@ -135,6 +135,55 @@ class TaskServiceOwnershipTest {
         assertThat(recargar(tarea).isDeleted()).isTrue();
     }
 
+    @Test
+    void lasSubtareasDeOtroUsuarioNoSeDevuelven() {
+        Task activa = em.persist(task("Activa", tarea));
+        Task borrada = task("Borrada", tarea);
+        borrada.setDeleted(true);
+        em.persist(borrada);
+        em.persist(task("Ajena", tarea, ajeno));
+        em.flush();
+        em.clear();
+
+        assertThat(taskService.getSubTasks(tarea.getId(), propietario.getId()))
+                .extracting(Task::getId)
+                .containsExactly(activa.getId());
+        assertThat(taskService.getAllSubTasks(tarea.getId(), propietario.getId()))
+                .extracting(Task::getId)
+                .containsExactlyInAnyOrder(activa.getId(), borrada.getId());
+    }
+
+    @Test
+    void unaSubtareaAjenaPendienteNoImpideCompletarLaTarea() {
+        Task otraTarea = em.persist(task("Otra", null));
+        em.persist(task("Ajena", tarea, ajeno));
+        em.persist(task("Otra ajena", otraTarea, ajeno));
+        em.flush();
+        em.clear();
+
+        taskService.changeStatus(tarea.getId(), TaskStatus.DONE, propietario.getId());
+        taskService.updateTask(otraTarea.getId(), "Otra", null, TaskStatus.DONE, TaskPriority.MEDIUM,
+                null, null, propietario.getId());
+
+        assertThat(recargar(tarea).getStatus()).isEqualTo(TaskStatus.DONE);
+        assertThat(recargar(otraTarea).getStatus()).isEqualTo(TaskStatus.DONE);
+    }
+
+    @Test
+    void duplicarNoCopiaLaSubtareaDeOtroUsuario() {
+        em.persist(task("Ajena", tarea, ajeno));
+        em.flush();
+        em.clear();
+        int deAjeno = taskRepository.findByUserIdAndDeletedFalse(ajeno.getId()).size();
+
+        Task copia = taskService.duplicateTask(tarea.getId(), "(copia)", propietario.getId());
+        em.flush();
+        em.clear();
+
+        assertThat(taskRepository.findByParentTaskId(copia.getId())).isEmpty();
+        assertThat(taskRepository.findByUserIdAndDeletedFalse(ajeno.getId())).hasSize(deAjeno);
+    }
+
     private Task recargar(Task task) {
         em.flush();
         em.clear();
@@ -151,12 +200,16 @@ class TaskServiceOwnershipTest {
     }
 
     private Task task(String title, Task parent) {
+        return task(title, parent, propietario);
+    }
+
+    private Task task(String title, Task parent, User dueno) {
         return Task.builder()
                 .title(title)
                 .category(TaskCategory.PERSONAL)
                 .priority(TaskPriority.MEDIUM)
                 .status(TaskStatus.TODO)
-                .user(propietario)
+                .user(dueno)
                 .parentTask(parent)
                 .deleted(false)
                 .build();

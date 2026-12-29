@@ -5,6 +5,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 /**
@@ -21,6 +23,9 @@ import org.springframework.stereotype.Component;
  * por versiones anteriores al arreglo de SEG-9. No llama a
  * {@code deleteOrphanTaskReferences} para registrar cada limpieza por separado.</p>
  *
+ * <p>Por último, desvincula las subtareas cuya tarea padre es de otro usuario, creadas
+ * antes del arreglo de SEG-6, que pasan a ser tareas raíz de su dueño (SEG-15).</p>
+ *
  * @author Carlos
  */
 @Slf4j
@@ -34,6 +39,9 @@ public class TaskDependencyCleanup {
      * Ejecuta la limpieza en cuanto el backend termina de arrancar.
      * Un fallo aquí se registra y no impide que el backend arranque.
      */
+    // Antes que la purga de la papelera, que escucha el mismo evento: al borrar en cascada
+    // una tarea caducada se llevaría las subtareas de otro usuario aún sin desvincular
+    @Order(Ordered.HIGHEST_PRECEDENCE)
     @EventListener(ApplicationReadyEvent.class)
     public void cleanOnStartup() {
         try {
@@ -55,6 +63,16 @@ public class TaskDependencyCleanup {
         } catch (RuntimeException e) {
             // Igual que arriba: no debe impedir el arranque y se reintentará en el próximo
             log.error("Falló la limpieza de registros de trabajo huérfanos al arrancar", e);
+        }
+
+        try {
+            int desvinculadas = taskRepository.detachForeignSubtasks();
+            if (desvinculadas > 0) {
+                log.warn("Desvinculadas {} subtareas de una tarea padre de otro usuario", desvinculadas);
+            }
+        } catch (RuntimeException e) {
+            // Igual que arriba: no debe impedir el arranque y se reintentará en el próximo
+            log.error("Falló la desvinculación de subtareas de otros usuarios al arrancar", e);
         }
     }
 }

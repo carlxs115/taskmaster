@@ -25,7 +25,8 @@ import java.util.List;
  *
  * <p>La mayoría de las queries se derivan automáticamente por Spring Data JPA a
  * partir del nombre del método; las que no se pueden expresar así usan
- * {@code @Query} (JPQL o, para las tablas {@code task_dependencies} y {@code work_logs}, SQL nativo).</p>
+ * {@code @Query} (JPQL o, para las tablas {@code task_dependencies} y {@code work_logs}, SQL nativo,
+ * que también se usa en {@code tasks} para desvincular las subtareas de un padre de otro usuario).</p>
  *
  * @author Carlos
  */
@@ -151,14 +152,17 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
     List<Task> findByParentTaskId(Long parentTaskId);
 
     /**
-     * Comprueba si una tarea padre tiene subtareas activas con un estado distinto a los indicados.
+     * Comprueba si una tarea padre tiene subtareas activas de un usuario con un estado
+     * distinto a los indicados.
      * Se usa en {@code TaskService.updateTask} y {@code TaskService.changeStatus}
      * (vía {@code hasPendingSubtasks}) para validar que todas las subtareas
      * estén completadas o canceladas antes de marcar la tarea padre como {@code DONE}.
      *
+     * @param userId       dueño de las subtareas que cuentan
      * @param statuses     lista de estados a excluir (normalmente {@code DONE} y {@code CANCELLED})
      */
-    boolean existsByParentTaskIdAndStatusNotInAndDeletedFalse(Long parentTaskId, List<TaskStatus> statuses);
+    boolean existsByParentTaskIdAndUserIdAndStatusNotInAndDeletedFalse(Long parentTaskId, Long userId,
+                                                                       List<TaskStatus> statuses);
 
     // -------------------------------------------------------------------------
     // Papelera
@@ -313,6 +317,26 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
         deleteInvalidDependencies();
         deleteOrphanWorkLogs();
     }
+
+    /**
+     * Desvincula de su padre las subtareas cuyo dueño no es el de la tarea padre, que pasan
+     * a ser tareas raíz de su dueño sin perder nada más (SEG-15). Desde SEG-6 no se pueden
+     * crear desde cero, pero puede haber datos anteriores, y la cascada de
+     * {@code Task.subTasks} borraría la subtarea junto con un padre ajeno.
+     *
+     * <p>Afecta a todos los usuarios, es idempotente y no toca las subtareas de un padre
+     * inexistente. No actualiza las entidades ya cargadas: hay que llamarla antes de
+     * cargar {@code subTasks}.</p>
+     *
+     * @return número de subtareas desvinculadas
+     */
+    @Modifying(flushAutomatically = true)
+    @Transactional
+    @Query(nativeQuery = true, value =
+            "UPDATE tasks SET parent_task_id = NULL " +
+            "WHERE EXISTS (SELECT 1 FROM tasks p " +
+            "WHERE p.id = tasks.parent_task_id AND p.user_id <> tasks.user_id)")
+    int detachForeignSubtasks();
 
     // -------------------------------------------------------------------------
     // Exportación de datos por cuenta (FUN-2)
