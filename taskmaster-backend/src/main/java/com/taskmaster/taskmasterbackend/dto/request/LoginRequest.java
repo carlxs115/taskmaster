@@ -8,7 +8,8 @@ import lombok.Data;
  *
  * <p>El campo {@code username} acepta tanto el nombre de usuario como
  * el email, ya que {@code UserDetailsServiceImpl} intenta la búsqueda
- * por ambos campos.</p>
+ * por ambos campos. El email no distingue mayúsculas, aunque la coincidencia
+ * exacta va primero.</p>
  *
  * @author Carlos
  */

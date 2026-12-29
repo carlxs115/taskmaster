@@ -35,16 +35,16 @@ public interface UserRepository extends JpaRepository<User, Long> {
     boolean existsByUsername(String username);
 
     /**
-     * Busca un usuario por su correo electrónico.
+     * Busca un usuario por su correo electrónico, distinguiendo mayúsculas.
      * Usado en {@code UserDetailsServiceImpl.loadUserByUsername} para permitir
      * el login con email además de con username.
      */
     Optional<User> findByEmail(String email);
 
     /**
-     * Comprueba si ya existe un usuario con el correo electrónico indicado.
-     * Usado en {@code UserService.register} y {@code UserService.updateProfile}
-     * para evitar duplicados antes de persistir.
+     * Comprueba si ya existe un usuario con el correo electrónico indicado,
+     * distinguiendo mayúsculas.
+     * Usado en {@code UserService.updateProfile} para evitar duplicados antes de persistir.
      */
     boolean existsByEmail(String email);
 
@@ -60,4 +60,29 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     @Query("SELECT u.avatarPath FROM User u WHERE u.avatarPath IS NOT NULL")
     List<String> findAllAvatarPaths();
+
+    /**
+     * Devuelve los emails de todos los usuarios, sin cargar las entidades.
+     * Usado en {@link #findEmailsIgnoringCase}.
+     */
+    @Query("SELECT u.email FROM User u")
+    List<String> findAllEmails();
+
+    /**
+     * Devuelve los emails guardados que son iguales al indicado sin distinguir mayúsculas,
+     * tal como están en la base de datos.
+     * Usado en {@code UserService.register}, {@code UserService.updateProfile} y
+     * {@code UserDetailsServiceImpl.loadUserByUsername}.
+     *
+     * <p>Se comparan en Java porque SQLite solo ignora las mayúsculas de las letras ASCII:
+     * para él {@code É} y {@code é} son distintas.</p>
+     *
+     * <p>Puede devolver más de uno: las cuentas anteriores a esta regla (BUG-75) pueden
+     * tener emails que solo difieren en mayúsculas.</p>
+     */
+    default List<String> findEmailsIgnoringCase(String email) {
+        return findAllEmails().stream()
+                .filter(email::equalsIgnoreCase)
+                .toList();
+    }
 }

@@ -29,6 +29,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -190,6 +191,55 @@ class UserServiceTest {
     }
 
     @Test
+    void registerConElEmailDeOtroEnOtrasMayusculasNoCreaNada() {
+        long antes = userRepository.count();
+
+        assertThatThrownBy(() -> userService.register("otro", "PROPIETARIO@Example.com", CLAVE, NACIMIENTO))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("El email ya está registrado");
+
+        assertThat(userRepository.count()).isEqualTo(antes);
+    }
+
+    @Test
+    void registerComparaSinMayusculasTambienLasLetrasConTilde() {
+        // El lower() de SQLite solo cambia las letras ASCII
+        cuentaAntigua("jose", "josé@example.com");
+        long antes = userRepository.count();
+
+        assertThatThrownBy(() -> userService.register("otro", "JOSÉ@example.com", CLAVE, NACIMIENTO))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("El email ya está registrado");
+
+        assertThat(userRepository.count()).isEqualTo(antes);
+    }
+
+    @Test
+    void elLoginConElEmailNoDistingueMayusculas() {
+        assertThat(usuarioDelLogin("PROPIETARIO@EXAMPLE.COM")).isEqualTo("propietario");
+    }
+
+    @Test
+    void elLoginConDuplicadosAntiguosEntraEnLaCuentaDelEmailExacto() {
+        cuentaAntigua("ana", "Ana@example.com");
+        cuentaAntigua("ana2", "ana@example.com");
+
+        assertThat(usuarioDelLogin("Ana@example.com")).isEqualTo("ana");
+        assertThat(usuarioDelLogin("ana@example.com")).isEqualTo("ana2");
+        assertThat(usuarioDelLogin("ana")).isEqualTo("ana");
+        assertThat(usuarioDelLogin("ana2")).isEqualTo("ana2");
+    }
+
+    @Test
+    void elLoginAmbiguoEntreDuplicadosAntiguosNoEligeCuenta() {
+        cuentaAntigua("ana", "Ana@example.com");
+        cuentaAntigua("ana2", "ana@example.com");
+
+        assertThatThrownBy(() -> usuarioDelLogin("ANA@example.com"))
+                .isInstanceOf(UsernameNotFoundException.class);
+    }
+
+    @Test
     void registerConClaveDeMasDe72BytesNoCreaNada() {
         long antes = userRepository.count();
 
@@ -330,6 +380,68 @@ class UserServiceTest {
         assertThat(enBd(conserva).getEmail()).isEqualTo("antigua1@example.com");
         assertThat(enBd(renombra).getUsername()).isEqualTo("antigua2");
         assertThat(enBd(renombra).getEmail()).isEqualTo("antigua2@example.com");
+    }
+
+    @Test
+    void updateProfileConElEmailDeOtroEnOtrasMayusculasNoCambiaNada() {
+        assertThatThrownBy(() -> userService.updateProfile(propietario.getId(), "renombrado",
+                "AJENO@example.com", LocalDate.of(1999, 5, 20)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("El email ya está en uso");
+
+        assertPerfilIntacto();
+    }
+
+    @Test
+    void updateProfileCambiaSoloLasMayusculasDelEmailPropio() {
+        userService.updateProfile(propietario.getId(), "propietario", "Propietario@Example.com", NACIMIENTO);
+        em.flush();
+        em.clear();
+
+        assertThat(enBd(propietario.getId()).getEmail()).isEqualTo("Propietario@Example.com");
+    }
+
+    @Test
+    void updateProfileDeUnDuplicadoAntiguoConservaSuEmail() {
+        Long id = cuentaAntigua("ana", "Ana@example.com");
+        cuentaAntigua("ana2", "ana@example.com");
+        LocalDate nueva = LocalDate.of(1999, 5, 20);
+
+        userService.updateProfile(id, "ana", "Ana@example.com", nueva);
+        em.flush();
+        em.clear();
+
+        User enBd = enBd(id);
+        assertThat(enBd.getEmail()).isEqualTo("Ana@example.com");
+        assertThat(enBd.getBirthDate()).isEqualTo(nueva);
+    }
+
+    @Test
+    void updateProfileDeUnDuplicadoAntiguoPuedeCambiarLasMayusculasDeSuEmail() {
+        Long id = cuentaAntigua("ana", "Ana@example.com");
+        Long otra = cuentaAntigua("ana2", "ana@example.com");
+
+        userService.updateProfile(id, "ana", "ANA@example.com", NACIMIENTO);
+        em.flush();
+        em.clear();
+
+        assertThat(enBd(id).getEmail()).isEqualTo("ANA@example.com");
+        assertThat(enBd(otra).getEmail()).isEqualTo("ana@example.com");
+    }
+
+    @Test
+    void updateProfileDeUnDuplicadoAntiguoNoTomaElEmailExactoDelOtro() {
+        Long id = cuentaAntigua("ana", "Ana@example.com");
+        Long otra = cuentaAntigua("ana2", "ana@example.com");
+
+        assertThatThrownBy(() -> userService.updateProfile(id, "ana", "ana@example.com", NACIMIENTO))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("El email ya está en uso");
+        em.flush();
+        em.clear();
+
+        assertThat(enBd(id).getEmail()).isEqualTo("Ana@example.com");
+        assertThat(enBd(otra).getEmail()).isEqualTo("ana@example.com");
     }
 
     @Test
@@ -509,7 +621,10 @@ class UserServiceTest {
         return new UserDetailsServiceImpl(userRepository).loadUserByUsername(identificador).getUsername();
     }
 
-    /** Persiste sin pasar por el servicio una cuenta anterior a SEG-11, con {@code @} en el nombre. */
+    /**
+     * Persiste sin pasar por el servicio una cuenta anterior a las reglas actuales: con {@code @}
+     * en el nombre (SEG-11) o con un email que solo difiere en mayúsculas del de otra (BUG-75).
+     */
     private Long cuentaAntigua(String username, String email) {
         Long id = em.persist(user(username, email)).getId();
         em.flush();
