@@ -11,8 +11,14 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.TransactionSystemException;
+import org.springframework.transaction.support.AbstractPlatformTransactionManager;
+import org.springframework.transaction.support.DefaultTransactionStatus;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Optional;
@@ -21,6 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -32,6 +39,8 @@ import static org.mockito.Mockito.when;
  * Tests de {@link AvatarService} (CAL-4): validación del fichero subido, orden
  * entre disco y base de datos, lectura y borrado de la foto de perfil.
  * La comprobación de la firma PNG o JPEG del contenido es de SEG-10.
+ * El borrado del fichero anterior solo tras el commit es de BUG-45: se prueba
+ * con un gestor de transacciones de mentira, sin BD ni contexto de Spring.
  *
  * @author Carlos
  */
@@ -71,11 +80,14 @@ class AvatarServiceTest {
     }
 
     @Test
-    void subirJpegSustituyeElAnteriorDespuesDeGuardar() throws IOException {
+    void subirJpegSustituyeElAnteriorTrasElCommit() throws IOException {
         User usuario = existente("viejo.png");
         when(storageService.save(JPEG, "jpg")).thenReturn("nuevo.jpg");
 
-        avatarService.uploadAvatar(USER_ID, fichero("image/jpeg", JPEG));
+        transaccion(false).executeWithoutResult(estado -> {
+            subir(fichero("image/jpeg", JPEG));
+            verify(storageService, never()).delete(any());
+        });
 
         assertThat(usuario.getAvatarPath()).isEqualTo("nuevo.jpg");
         InOrder orden = inOrder(storageService, userRepository);
@@ -229,10 +241,13 @@ class AvatarServiceTest {
     }
 
     @Test
-    void deleteAvatarLimpiaLaReferenciaYDespuesBorraElFichero() {
+    void deleteAvatarLimpiaLaReferenciaYBorraElFicheroTrasElCommit() {
         User usuario = existente("foto.png");
 
-        avatarService.deleteAvatar(USER_ID);
+        transaccion(false).executeWithoutResult(estado -> {
+            avatarService.deleteAvatar(USER_ID);
+            verify(storageService, never()).delete(any());
+        });
 
         assertThat(usuario.getAvatarPath()).isNull();
         InOrder orden = inOrder(userRepository, storageService);
@@ -248,6 +263,65 @@ class AvatarServiceTest {
 
         verify(userRepository, never()).save(any());
         verifyNoInteractions(storageService);
+    }
+
+    @Test
+    void siFallaElCommitAlSubirSeConservaElAnterior() throws IOException {
+        existente("viejo.png");
+        when(storageService.save(PNG, "png")).thenReturn("nuevo.png");
+
+        assertThatThrownBy(() -> transaccion(true)
+                .executeWithoutResult(estado -> subir(fichero("image/png", PNG))))
+                .isInstanceOf(TransactionSystemException.class);
+
+        verify(storageService, never()).delete(any());
+    }
+
+    @Test
+    void siFallaElCommitAlQuitarSeConservaElFichero() {
+        existente("viejo.png");
+
+        assertThatThrownBy(() -> transaccion(true)
+                .executeWithoutResult(estado -> avatarService.deleteAvatar(USER_ID)))
+                .isInstanceOf(TransactionSystemException.class);
+
+        verify(storageService, never()).delete(any());
+    }
+
+    @Test
+    void unFalloAlBorrarTrasElCommitNoSePropaga() throws IOException {
+        existente("viejo.png");
+        when(storageService.save(PNG, "png")).thenReturn("nuevo.png");
+        doThrow(new RuntimeException("disco no disponible")).when(storageService).delete("viejo.png");
+
+        User actualizado = transaccion(false).execute(estado -> subir(fichero("image/png", PNG)));
+
+        assertThat(actualizado.getAvatarPath()).isEqualTo("nuevo.png");
+        verify(storageService).delete("viejo.png");
+    }
+
+    @Test
+    void sinTransaccionElAnteriorSeBorraEnElMomento() throws IOException {
+        existente("viejo.png");
+        when(storageService.save(PNG, "png")).thenReturn("nuevo.png");
+
+        avatarService.uploadAvatar(USER_ID, fichero("image/png", PNG));
+
+        verify(storageService).delete("viejo.png");
+    }
+
+    /** Sube el fichero envolviendo la {@link IOException}, para usarlo dentro de una transacción. */
+    private User subir(MockMultipartFile fichero) {
+        try {
+            return avatarService.uploadAvatar(USER_ID, fichero);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** Plantilla con sincronización de transacciones real, cuyo commit falla si se indica. */
+    private static TransactionTemplate transaccion(boolean fallaElCommit) {
+        return new TransactionTemplate(new GestorDePrueba(fallaElCommit));
     }
 
     /** Stubea el usuario de {@code USER_ID} con el avatar indicado y lo devuelve. */
@@ -278,5 +352,37 @@ class AvatarServiceTest {
 
     private static MockMultipartFile fichero(String contentType, byte[] bytes) {
         return new MockMultipartFile("file", "foto", contentType, bytes);
+    }
+
+    /** Gestor de transacciones sin recurso detrás: solo decide si el commit va bien. */
+    private static final class GestorDePrueba extends AbstractPlatformTransactionManager {
+
+        private final boolean fallaElCommit;
+
+        private GestorDePrueba(boolean fallaElCommit) {
+            this.fallaElCommit = fallaElCommit;
+        }
+
+        @Override
+        protected Object doGetTransaction() {
+            return new Object();
+        }
+
+        @Override
+        protected void doBegin(Object transaccion, TransactionDefinition definicion) {
+            // No hay nada que abrir
+        }
+
+        @Override
+        protected void doCommit(DefaultTransactionStatus estado) {
+            if (fallaElCommit) {
+                throw new TransactionSystemException("commit fallido");
+            }
+        }
+
+        @Override
+        protected void doRollback(DefaultTransactionStatus estado) {
+            // No hay nada que deshacer
+        }
     }
 }

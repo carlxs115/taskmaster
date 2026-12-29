@@ -8,6 +8,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -57,11 +59,11 @@ public class AvatarService {
      *   <li>Valida el fichero (tamaño, tipo MIME declarado y firma)</li>
      *   <li>Guarda el nuevo fichero en disco con nombre UUID</li>
      *   <li>Actualiza el campo {@code avatarPath} del usuario en BD</li>
-     *   <li>Elimina el fichero anterior del disco si existía</li>
+     *   <li>Elimina el fichero anterior tras el commit, si existía</li>
      * </ol>
      *
-     * <p>El borrado del anterior se hace <b>después</b> de guardar el nuevo
-     * para evitar quedarse sin avatar si falla el guardado.</p>
+     * <p>El anterior no se borra hasta que la transacción ha hecho <b>commit</b>:
+     * así, si falla el guardado o el commit, el avatar anterior se conserva.</p>
      *
      * @throws IOException       si ocurre un error al guardar el fichero en disco
      * @throws BusinessException si el fichero no supera la validación
@@ -78,7 +80,7 @@ public class AvatarService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado: " + userId));
 
-        // Guardamos la ruta anterior para borrarla después del guardado exitoso.
+        // Guardamos la ruta anterior para borrarla cuando el cambio esté confirmado.
         // Si la borráramos antes y fallara el guardado, el usuario se quedaría sin avatar.
         String previousAvatar = user.getAvatarPath();
 
@@ -87,9 +89,9 @@ public class AvatarService {
         user.setAvatarPath(newFilename);
         userRepository.save(user);
 
-        // Solo borramos el anterior una vez confirmado el guardado en BD
+        // El anterior se borra cuando la transacción haya hecho commit
         if (previousAvatar != null) {
-            storageService.delete(previousAvatar);
+            deleteAfterCommit(previousAvatar);
         }
 
         log.info("Avatar actualizado para usuario id {}: {}", userId, newFilename);
@@ -134,13 +136,49 @@ public class AvatarService {
 
         if (filename == null) return;
 
-        // Primero limpiamos la referencia en BD, luego borramos el fichero.
+        // Primero limpiamos la referencia en BD; el fichero se borra tras el commit.
         // Si fallara el borrado del fichero, al menos la BD queda consistente.
         user.setAvatarPath(null);
         userRepository.save(user);
 
-        storageService.delete(filename);
+        deleteAfterCommit(filename);
         log.info("Avatar eliminado para usuario id {}", userId);
+    }
+
+    // -------------------------------------------------------------------------
+    // Borrado de ficheros
+    // -------------------------------------------------------------------------
+
+    /**
+     * Borra un fichero de avatar cuando la transacción en curso haya hecho commit,
+     * porque el disco no vuelve atrás con un rollback. Sin transacción, lo borra
+     * en el momento.
+     *
+     * <p>Si el borrado falla, o el resultado del commit es desconocido, el fichero
+     * sobra en disco hasta el siguiente arranque.</p>
+     *
+     * @param filename nombre del fichero a borrar
+     */
+    private void deleteAfterCommit(String filename) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            deleteQuietly(filename);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                deleteQuietly(filename);
+            }
+        });
+    }
+
+    /** Borra el fichero y solo registra el fallo: el cambio en BD ya no se puede deshacer. */
+    private void deleteQuietly(String filename) {
+        try {
+            storageService.delete(filename);
+        } catch (RuntimeException e) {
+            log.warn("No se pudo borrar el avatar {}: {}", filename, e.getMessage());
+        }
     }
 
     // -------------------------------------------------------------------------
