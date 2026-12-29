@@ -25,7 +25,8 @@ import java.util.List;
  *
  * <p>La mayoría de las queries se derivan automáticamente por Spring Data JPA a
  * partir del nombre del método; las que no se pueden expresar así usan
- * {@code @Query} (JPQL o, para las tablas {@code task_dependencies} y {@code work_logs}, SQL nativo).</p>
+ * {@code @Query} (JPQL o, para las tablas {@code task_dependencies} y {@code work_logs}, SQL nativo,
+ * que también se usa en {@code tasks} para desvincular las subtareas de un padre de otro usuario).</p>
  *
  * @author Carlos
  */

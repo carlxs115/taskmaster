@@ -18,7 +18,7 @@ import java.util.List;
  *
  * <p>Permite crear, actualizar, eliminar y consultar registros de trabajo,
  * así como calcular el total de horas invertidas en una tarea incluyendo
- * sus subtareas de forma recursiva.</p>
+ * sus subtareas del mismo usuario, de forma recursiva.</p>
  *
  * @author Carlos
  */
@@ -100,7 +100,7 @@ public class WorkLogService {
 
     /**
      * Calcula el total de horas invertidas en una tarea,
-     * incluyendo todas sus subtareas de forma recursiva.
+     * incluyendo, de forma recursiva, sus subtareas del mismo usuario.
      *
      * @param taskId identificador de la tarea raíz
      * @throws ResourceNotFoundException si la tarea no existe o no pertenece al usuario
