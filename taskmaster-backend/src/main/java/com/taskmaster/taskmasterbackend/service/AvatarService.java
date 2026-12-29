@@ -39,6 +39,9 @@ public class AvatarService {
     /** Primeros bytes de todo fichero JPEG; el cuarto varía entre JFIF, Exif y otros. */
     private static final byte[] JPEG_SIGNATURE = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF};
 
+    /** Bytes del principio del fichero que bastan para reconocer cualquiera de las firmas. */
+    static final int SIGNATURE_BYTES = PNG_SIGNATURE.length;
+
     private static final String TYPE_NOT_ALLOWED_MESSAGE =
             "Tipo de fichero no permitido. Solo se aceptan PNG y JPEG.";
 
@@ -179,10 +182,24 @@ public class AvatarService {
      * @throws BusinessException si el contenido no empieza como un PNG o un JPEG
      */
     private String detectExtension(byte[] bytes) {
-        if (startsWith(bytes, PNG_SIGNATURE)) return "png";
-        if (startsWith(bytes, JPEG_SIGNATURE)) return "jpg";
+        String extension = extensionFromSignature(bytes);
+        if (extension != null) return extension;
         // SEGURIDAD: mensaje genérico, no reflejamos nada de lo recibido
         throw new BusinessException(TYPE_NOT_ALLOWED_MESSAGE);
+    }
+
+    /**
+     * Reconoce la firma de un PNG o un JPEG. La comparten la subida y la restauración
+     * de copias de seguridad.
+     *
+     * @param bytes contenido del fichero, o solo su principio ({@link #SIGNATURE_BYTES} bastan)
+     * @return extensión sin punto ({@code "png"} o {@code "jpg"}), o {@code null} si no es
+     *         PNG ni JPEG
+     */
+    static String extensionFromSignature(byte[] bytes) {
+        if (startsWith(bytes, PNG_SIGNATURE)) return "png";
+        if (startsWith(bytes, JPEG_SIGNATURE)) return "jpg";
+        return null;
     }
 
     private static boolean startsWith(byte[] bytes, byte[] signature) {

@@ -111,8 +111,9 @@ public class BackupController {
      *
      * @param password    contraseña actual para confirmar la operación
      * @param body        contenido del zip
-     * @return 202 Accepted con los usuarios de la copia; 400 si la contraseña, las cuentas
-     *         o el fichero no son válidos; 413 si es demasiado grande
+     * @return 202 Accepted con los usuarios de la copia y cuántos avatares se han omitido;
+     *         400 si la contraseña, las cuentas o el fichero no son válidos; 413 si es
+     *         demasiado grande
      */
     @PostMapping(value = "/restore", consumes = APPLICATION_ZIP)
     public ResponseEntity<RestoreStagedResponse> restore(

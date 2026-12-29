@@ -66,6 +66,8 @@ class BackupServiceTest {
 
     private static final Long USER_ID = 1L;
     private static final String AVATAR = "0f8fad5b-d9cb-469f-a165-70867728950e.png";
+    private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n', 1, 2};
+    private static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 1, 2};
 
     @TempDir
     Path root;
@@ -181,7 +183,7 @@ class BackupServiceTest {
 
     @Test
     void prepararRestauracionDejaPendienteUnaCopiaValida() throws Exception {
-        Files.writeString(avatarsDir.resolve(AVATAR), "png");
+        Files.write(avatarsDir.resolve(AVATAR), PNG);
         byte[] copia = createBackupBytes();
         execute(database, "INSERT INTO users (username, password) VALUES ('despues', 'hash')");
         String hashAntes = sha256(database);
@@ -189,11 +191,73 @@ class BackupServiceTest {
         RestoreStagedResponse response = service.stageRestore(USER_ID, "buena", new ByteArrayInputStream(copia));
 
         assertThat(response.getUsernames()).containsExactly("carlos");
+        assertThat(response.getSkippedAvatars()).isZero();
         assertThat(sha256(database)).isEqualTo(hashAntes);
         assertThat(tree(dataDir.resolve("restore-pending"))).containsExactlyInAnyOrder(
                 "LISTA", "manifest.properties", "taskmaster.db", "avatars", "avatars/" + AVATAR);
         assertThat(service.getStatus().isRestorePending()).isTrue();
         assertThat(service.getStatus().isAvailable()).isTrue();
+        assertNoTemporaries();
+    }
+
+    @Test
+    void omiteLosAvataresSinFirmaValidaYRecuperaElResto() throws Exception {
+        String jpg = "1f8fad5b-d9cb-469f-a165-70867728950e.jpg";
+        String html = "2f8fad5b-d9cb-469f-a165-70867728950e.png";
+        String empty = "3f8fad5b-d9cb-469f-a165-70867728950e.png";
+        Files.write(avatarsDir.resolve(AVATAR), PNG);
+        Files.write(avatarsDir.resolve(jpg), JPEG);
+        Files.writeString(avatarsDir.resolve(html), "<html>no es una imagen</html>");
+        Files.write(avatarsDir.resolve(empty), new byte[0]);
+        byte[] copia = createBackupBytes();
+
+        RestoreStagedResponse response = service.stageRestore(USER_ID, "buena", new ByteArrayInputStream(copia));
+
+        assertThat(response.getUsernames()).containsExactly("carlos");
+        assertThat(tree(dataDir.resolve("restore-pending"))).containsExactlyInAnyOrder(
+                "LISTA", "manifest.properties", "taskmaster.db", "avatars", "avatars/" + AVATAR, "avatars/" + jpg);
+        assertThat(response.getSkippedAvatars()).isEqualTo(2);
+        assertThat(tree(avatarsDir)).containsExactlyInAnyOrder(AVATAR, jpg, html, empty);
+        assertNoTemporaries();
+    }
+
+    @Test
+    void conservaUnAvatarCuyaExtensionNoCoincideConLaFirma() throws Exception {
+        String jpg = "1f8fad5b-d9cb-469f-a165-70867728950e.jpg";
+        Files.write(avatarsDir.resolve(AVATAR), JPEG);
+        Files.write(avatarsDir.resolve(jpg), PNG);
+        byte[] copia = createBackupBytes();
+
+        RestoreStagedResponse response = service.stageRestore(USER_ID, "buena", new ByteArrayInputStream(copia));
+
+        assertThat(response.getSkippedAvatars()).isZero();
+        assertThat(tree(dataDir.resolve("restore-pending/avatars"))).containsExactlyInAnyOrder(AVATAR, jpg);
+    }
+
+    @Test
+    void siNingunAvatarEsValidoLaCopiaSePreparaIgual() throws Exception {
+        Files.write(avatarsDir.resolve(AVATAR), Arrays.copyOf(PNG, 7));
+        byte[] copia = createBackupBytes();
+
+        RestoreStagedResponse response = service.stageRestore(USER_ID, "buena", new ByteArrayInputStream(copia));
+
+        assertThat(response.getSkippedAvatars()).isEqualTo(1);
+        assertThat(dataDir.resolve("restore-pending/avatars")).isEmptyDirectory();
+        assertThat(dataDir.resolve("restore-pending/LISTA")).exists();
+        assertNoTemporaries();
+    }
+
+    @Test
+    void preparaUnaCopiaSinDirectorioDeAvatares() throws Exception {
+        Path db = fixtures.resolve("sin-avatares.db");
+        createDatabase(db, "carlos");
+
+        RestoreStagedResponse response =
+                service.stageRestore(USER_ID, "buena", new ByteArrayInputStream(validZip(db)));
+
+        assertThat(response.getSkippedAvatars()).isZero();
+        assertThat(dataDir.resolve("restore-pending/avatars")).doesNotExist();
+        assertThat(dataDir.resolve("restore-pending/LISTA")).exists();
         assertNoTemporaries();
     }
 
